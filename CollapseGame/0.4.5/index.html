@@ -1,0 +1,2076 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Collapse Combat</title>
+
+    <!-- ========================================
+         STYLES
+         ======================================== -->
+
+    <style>
+        body {
+            margin: 0;
+            padding: 12px;
+            background: #10131b;
+            font-family: system-ui, sans-serif;
+        }
+
+        #cc31 {
+            max-width: 440px;
+            margin: auto;
+            background: #171a24;
+            color: #eee;
+            padding: 12px;
+            border-radius: 14px;
+            font: 14px system-ui;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #cc31 * {
+            box-sizing: border-box;
+        }
+
+        #cc31 button {
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        #cc31 .gamebody {
+            max-width: 440px;
+            margin: auto;
+        }
+
+        /* HEADER AND CONTROLS */
+
+        #cc31 .head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        #cc31 .controls {
+            display: flex;
+            gap: 6px;
+        }
+
+        #cc31 .control {
+            width: 34px;
+            height: 34px;
+            background: #353946;
+            border: 0;
+            border-radius: 7px;
+            display: grid;
+            place-items: center;
+            font-size: 20px;
+        }
+
+        /* HEALTH AND SHIELD BARS */
+
+        #cc31 .healths {
+            display: grid;
+            grid-template-columns: 1fr 28px 1fr;
+            align-items: center;
+            gap: 5px;
+        }
+
+        #cc31 .track {
+            height: 14px;
+            background: #353946;
+            border-radius: 4px;
+            overflow: hidden;
+            display: flex;
+        }
+
+        #cc31 .right {
+            justify-content: flex-end;
+        }
+
+        #cc31 .fill {
+            height: 100%;
+            transition: width 0.2s;
+            border-radius: 4px;
+        }
+
+
+        #cc31 .numbers {
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            margin: 3px 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        #cc31 .character-name {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            text-transform: uppercase;
+        }
+
+        #cc31 .numbers > span:not(.character-name) {
+            flex-shrink: 0;
+            margin: 0 3px;
+        }
+
+        #cc31 .vs {
+            text-align: center;
+            color: #9299ac;
+            font-weight: 900;
+            font-style: italic;
+        }
+
+        /* COMBAT ARENA */
+        #cc31 .healths { margin-bottom: 10px; }
+        #cc31 .side { position: relative; min-width: 0; }
+        /* Legacy timed-mode indicator (disabled in 0.4.1).
+        #cc31 .attack-clock { position: absolute; top: 0; left: calc(50% + 51px); }
+        #cc31 .attack-clock .dial { width: 30px; height: 30px; }
+        #cc31 .attack-clock .inner { width: 100%; height: 100%; background: transparent; font-size: 15px; color: white; }
+        */
+
+        /* ENEMY ATTACK CHARGE — a fixed-height segmented vertical meter. */
+        #cc31 .attack-charge {
+            position: absolute;
+            top: 12px;
+            /* Halfway from the previous position to the right edge. */
+            left: min(calc(75% + 15.5px), calc(100% - 20px));
+            width: 20px;
+            height: 92px;
+            padding: 3px;
+            border: 1px solid #626776;
+            border-radius: 8px;
+            background: #292f3a;
+            display: flex;
+            flex-direction: column-reverse;
+            gap: 2px;
+            overflow: hidden;
+        }
+        #cc31 .attack-charge .charge-segment {
+            flex: 1 1 0;
+            min-height: 0;
+            border-radius: 2px;
+            background: #424956;
+            transition: background-color .12s ease;
+        }
+        #cc31 .attack-charge .charge-segment.charged {
+            background: #e34c55;
+        }
+        #cc31 .attack-charge.is-full {
+            border-color: #ffaaaa;
+            box-shadow: 0 0 10px #e34c5599;
+        }
+        #cc31 .attack-charge.is-full .charge-segment.charged {
+            background: #ff7777;
+        }
+        #cc31 .attack-charge.continuous {
+            gap: 0;
+        }
+        #cc31 .attack-charge .charge-track {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            border-radius: 3px;
+            background: #424956;
+        }
+        #cc31 .attack-charge .charge-fill {
+            position: absolute;
+            inset: auto 0 0;
+            height: 0;
+            background: #e34c55;
+            transition: height .12s ease;
+        }
+        #cc31 .attack-charge.is-full .charge-fill {
+            background: #ff7777;
+        }
+        @media (max-width: 330px) {
+            #cc31 .enemy-side .character { margin-right: 10px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #cc31 .attack-charge .charge-segment,
+            #cc31 .attack-charge .charge-fill { transition: none; }
+        }
+        #cc31 .actions { position: relative; display: flex; align-items: flex-start; gap: 14px; padding: 9px 12px; margin: 8px 0 10px; border: 1px solid #626776; border-radius: 9px; background: #20232e; }
+        #cc31 .actions::before { content: ''; position: absolute; left: calc(25% - 6px); top: -7px; width: 12px; height: 12px; background: #20232e; border-left: 1px solid #626776; border-top: 1px solid #626776; transform: rotate(45deg); }
+        #cc31 .radial.shield-action { color: #65afff; min-width: 48px; }
+        #cc31 .shield-action .inner { background: #1b304a; }
+        #cc31 .combat-icon { width: 1em; height: 1em; display: inline-block; vertical-align: middle; }
+        #cc31 .cell .combat-icon { width: 65%; height: 65%; }
+        /* Legacy timed-mode responsive layout.
+        @media (max-width: 360px) { #cc31 .attack-clock { left: auto; right: 0; } #cc31 .attack-clock .dial { width: 25px; height: 25px; } }
+        */
+
+
+        #cc31 .arena {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            padding: 7px 0 10px;
+        }
+
+        #cc31 .side {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        #cc31 .character {
+            width: 94px;
+            height: 116px;
+            position: relative;
+            display: grid;
+            place-items: center;
+        }
+
+        #cc31 .character svg,
+        #cc31 .character img {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+            object-fit: contain;
+        }
+
+        /* RADIAL INDICATORS */
+
+        #cc31 .radial {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            font-size: 10px;
+            color: #ff8c93;
+        }
+
+        #cc31 .dial {
+            width: 43px;
+            height: 43px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+        }
+
+        #cc31 .inner {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background: #302126;
+            display: grid;
+            place-items: center;
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        /* SPECIAL ATTACK */
+
+        #cc31 .special {
+            background: none;
+            border: 0;
+            padding: 0;
+            color: #b49c50;
+        }
+
+        #cc31 .special .inner {
+            background: #302c20;
+            font-size: 28px;
+        }
+
+        #cc31 .ready {
+            color: #ffe45a;
+        }
+
+        #cc31 .ready .dial {
+            box-shadow: 0 0 14px #eab30899;
+            animation: ccPulse31 1s infinite;
+        }
+
+        /* GAME BOARD */
+
+        #cc31 .board {
+            display: grid;
+            grid-template-columns: repeat(var(--board-columns, 7), minmax(0, 1fr));
+            width: min(100%, calc(var(--board-columns, 7) * 64px + 4px));
+            margin-inline: auto;
+            container-type: inline-size;
+            gap: 4px;
+            background: #10131b;
+            padding: 4px;
+            border-radius: 8px;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        #cc31 button.cell {
+            aspect-ratio: 1;
+            min-width: 0;
+            min-height: 0;
+            overflow: hidden;
+            border: 0;
+            border-radius: 6px;
+            padding: 0;
+            font-size: 21px;
+            font-size: min(21px, calc(55cqw / var(--board-columns, 7)));
+            font-weight: bold;
+            box-shadow: inset 0 -3px 0 #0003;
+        }
+
+        #cc31 .cell.item { user-select: none; -webkit-user-select: none; }
+
+        #cc31 .cell.item {
+            display: grid;
+            place-items: center;
+            container-type: inline-size;
+            box-shadow: inset 0 0 0 1px var(--item-rim),
+                        inset 0 0 8px var(--item-glow);
+            animation: ccItemPulse31 1.7s ease-in-out infinite;
+        }
+
+        #cc31 .cell.item.bomb {
+            --item-rim: #ffd17a;
+            --item-glow: #ffba4b55;
+        }
+
+        #cc31 .cell.item.heart {
+            --item-rim: #ff9cb4;
+            --item-glow: #ff729a55;
+        }
+
+        #cc31 .item-icon {
+            display: block;
+            font-size: clamp(22px, 8vw, 44px);
+            font-size: 85cqw;
+            line-height: 1;
+            pointer-events: none;
+        }
+
+        #cc31.is-paused .cell.item,
+        #cc31.is-paused .ready .dial {
+            animation-play-state: paused;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            #cc31 .cell.item { animation: none; }
+        }
+        #cc31 .empty {
+            background: transparent !important;
+            box-shadow: none;
+        }
+
+        /* COMBAT EFFECTS */
+
+        #cc31 .flash,
+        #cc31 .projectiles {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        #cc31 .flash {
+            opacity: 0;
+        }
+
+        #cc31 .projectiles {
+            z-index: 11;
+            overflow: hidden;
+        }
+
+        #cc31 .projectile {
+            position: absolute;
+            display: grid;
+            place-items: center;
+            font-weight: bold;
+            text-shadow: 0 0 8px currentColor;
+        }
+
+        #cc31 .blast-wave {
+            position: absolute;
+            border: 2px solid #ffd17a;
+            border-radius: 50%;
+            background: radial-gradient(circle, #fff4c9cc, #ff9e3f55 45%, transparent 72%);
+            box-shadow: 0 0 14px #ffbd55aa;
+        }
+
+        #cc31 .blast-cell {
+            position: absolute;
+            border-radius: 6px;
+            background: radial-gradient(circle, #fff8d4, #ffb34c99 40%, transparent 75%);
+        }
+
+        /* PAUSE AND WARNING */
+
+        #cc31 .warning {
+            animation: ccWarn31 0.45s infinite alternate;
+        }
+
+        /* GAME OVER */
+
+        #cc31 .overlay {
+            position: absolute;
+            inset: 0;
+            background: #080a12bb;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            -webkit-backdrop-filter: blur(3px);
+            backdrop-filter: blur(3px);
+        }
+
+        #cc31 .overlay[hidden] {
+            display: none;
+        }
+
+        #cc31 .modal {
+            width: 100%;
+            max-width: 280px;
+            padding: 24px;
+            background: #252936;
+            border: 1px solid #454a59;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 12px 50px #0008;
+            animation: ccModal31 0.22s ease-out;
+        }
+
+        #cc31 .winner {
+            height: 120px;
+            display: grid;
+            place-items: center;
+        }
+
+        #cc31 .winner svg,
+        #cc31 .winner img {
+            width: 100px !important;
+            height: 120px !important;
+            object-fit: contain;
+        }
+
+        #cc31 .result {
+            font-size: 27px;
+            font-weight: 900;
+            margin: 12px 0 6px;
+        }
+
+        #cc31 .retry {
+            background: #404656;
+            border: 0;
+            border-radius: 10px;
+            padding: 13px;
+            width: 100%;
+            font-weight: 700;
+            margin-top: 22px;
+        }
+
+        /* ENEMY SELECTION */
+
+        #cc31 [hidden] {
+            display: none !important;
+        }
+
+        #cc31 .enemy-selector {
+            max-width: 440px;
+            margin: auto;
+            padding: 0 0 8px;
+        }
+
+        #cc31 .selector-title {
+            margin: 22px 0 16px;
+            font-size: 23px;
+            font-weight: 800;
+            text-align: center;
+        }
+
+        #cc31 .enemy-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(128px, 100%), 1fr));
+            gap: 10px;
+            max-height: min(52dvh, 420px);
+            overflow: auto;
+            padding: 3px;
+        }
+
+        #cc31 .enemy-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            padding: 12px;
+            background: #20232e;
+            border: 2px solid #454a59;
+            border-radius: 12px;
+            font-weight: 700;
+            overflow-wrap: anywhere;
+        }
+
+        #cc31 .enemy-card[aria-pressed="true"] {
+            border-color: #65afff;
+            background: #26394d;
+        }
+
+        #cc31 .enemy-card:focus-visible,
+        #cc31 button:focus-visible {
+            outline: 2px solid #b2d8ff;
+            outline-offset: 2px;
+        }
+
+        #cc31 .enemy-card img {
+            display: block;
+            width: 100%;
+            height: 120px;
+            object-fit: contain;
+        }
+
+        #cc31 .selector-status {
+            text-align: center;
+            color: #aab0bf;
+            overflow-wrap: anywhere;
+        }
+
+        #cc31 button:disabled {
+            opacity: .5;
+            cursor: default;
+        }
+
+        #cc31 .back {
+            margin-top: 8px;
+            background: transparent;
+            border: 1px solid #626776;
+        }
+
+        /* FULLSCREEN */
+
+        #cc31:fullscreen,
+        #cc31.expanded {
+            width: 100%;
+            max-width: none;
+            height: 100%;
+            overflow: auto;
+            border-radius: 0;
+            background: #171a24;
+            box-sizing: border-box;
+        }
+
+        #cc31.expanded {
+            position: fixed;
+            inset: 0;
+            z-index: 99999;
+        }
+
+        #cc31:fullscreen .gamebody,
+        #cc31.expanded .gamebody {
+            max-width: min(
+                95vw,
+                440px,
+                calc((100dvh - 300px))
+            );
+        }
+
+        @media (max-height: 650px) {
+            #cc31:fullscreen .gamebody,
+            #cc31.expanded .gamebody {
+                max-width: min(95vw, 340px);
+            }
+        }
+
+        /* ANIMATIONS */
+
+        @keyframes ccPulse31 {
+            50% {
+                box-shadow: 0 0 24px #eab308dd;
+            }
+        }
+
+        @keyframes ccItemPulse31 {
+            50% {
+                box-shadow: inset 0 0 0 2px var(--item-rim),
+                            inset 0 0 16px var(--item-glow);
+            }
+        }
+
+        @keyframes ccWarn31 {
+            to {
+                filter: brightness(1.65);
+            }
+        }
+
+        @keyframes ccModal31 {
+            from {
+                opacity: 0;
+                transform: scale(0.88);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div id="cc31">
+
+    <!-- ENEMY SELECTION -->
+    <section class="enemy-selector" id="selector31" aria-labelledby="selectorTitle31">
+        <div class="head">
+            <div>
+                <b>COLLAPSE COMBAT</b>
+                <div id="selectorVersion31" style="font-size:10px;color:#aab0bf">PROTOTIPO</div>
+            </div>
+        </div>
+        <h1 class="selector-title" id="selectorTitle31">Elegí tu enemigo</h1>
+        <div class="selector-status" id="selectorStatus31" role="status">Cargando enemigos…</div>
+        <div class="enemy-options" id="enemyOptions31" role="group" aria-label="Enemigos"></div>
+        <button class="retry" id="fight31" disabled>Combatir</button>
+    </section>
+
+    <div class="gamebody" id="gamebody31" hidden>
+
+        <!-- HEADER -->
+
+        <div class="head">
+            <div>
+                <b>COLLAPSE COMBAT</b>
+                <div id="version31" style="font-size:10px;color:#aab0bf">
+                    PROTOTIPO
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="control"
+                        id="full31"
+                        aria-label="Pantalla completa">
+                    <svg width="19"
+                         height="19"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="2">
+                        <path d="M9 3H3V9
+                                 M15 3H21V9
+                                 M3 15V21H9
+                                 M21 15V21H15"/>
+                    </svg>
+                </button>
+
+                <button class="control"
+                        id="pause31"
+                        aria-label="Pausar">Ⅱ</button>
+
+                <button class="control"
+                        id="reset31"
+                        aria-label="Reiniciar">↻</button>
+            </div>
+        </div>
+
+        <!-- HEALTH BARS -->
+
+        <div class="healths">
+
+            <div>
+                <div class="numbers">
+                    <span class="character-name" id="playerName31">PLAYER</span>
+                    <span id="hpText31">100 / 100</span>
+                </div>
+
+                <div class="track">
+                    <div class="fill"
+                         id="hpBar31"
+                         style="background:#39ac75;width:100%">
+                    </div>
+                </div>
+
+
+            </div>
+
+            <div class="vs">VS</div>
+
+            <div>
+                <div class="numbers">
+                    <span id="enemyText31">220 / 220</span>
+                    <span class="character-name" id="enemyName31">ENEMIGO</span>
+                </div>
+
+                <div class="track right">
+                    <div class="fill"
+                         id="enemyBar31"
+                         style="background:#e34c55;width:100%">
+                    </div>
+                </div>
+
+
+            </div>
+        </div>
+
+        <!-- COMBAT ARENA -->
+
+        <div class="arena">
+
+            <!-- PLAYER -->
+
+            <div class="side">
+
+                <div class="character" id="playerFace31">
+                    <img alt="Player"
+                         style="width:100%;height:100%">
+                </div>
+
+
+            </div>
+
+            <!-- ENEMY -->
+
+            <div class="side enemy-side">
+
+                <div class="character" id="enemyFace31">
+                    <img alt="Enemigo"
+                         style="width:100%;height:100%">
+                </div>
+
+                <!-- Legacy timed-mode indicator (disabled in 0.4.1).
+                <div class="radial attack-clock" aria-label="Tiempo hasta el próximo ataque">
+
+                    <div class="dial" id="clockDial31">
+                        <div class="inner" id="clockText31">
+                            8
+                        </div>
+                    </div>
+                </div>
+                -->
+
+                <div class="attack-charge"
+                     id="attackCharge31"
+                     role="meter"
+                     aria-label="Carga de ataque enemigo"
+                     aria-valuemin="0"
+                     aria-valuenow="0"></div>
+            </div>
+        </div>
+
+        <div class="actions" id="actions31">
+            <div class="radial shield-action" id="shieldAction31" aria-label="Escudo acumulado">
+                <div class="dial" id="shieldDial31"><div class="inner" id="shieldIcon31"><svg class="combat-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2 22 6v6c0 5-4 8-10 11C6 20 2 17 2 12V6z"/></svg></div></div>
+                <b id="shieldText31">0 / 50</b><span>ESCUDO</span>
+            </div>
+                <div class="radial special"
+                     id="special31"
+                     role="meter"
+                     aria-valuemin="0"
+                     aria-label="Carga de ataque especial">
+
+                    <div class="dial" id="energyDial31">
+                        <div class="inner" id="energyIcon31">
+                            ϟ
+                        </div>
+                    </div>
+
+                    <b id="energyText31">0 / 30</b>
+
+                    <span id="energyStatus31">
+                        ESPECIAL
+                    </span>
+                </div>
+        </div>
+
+        <!-- GAME BOARD -->
+
+        <div class="board" id="board31"></div>
+
+    </div>
+
+    <!-- COMBAT EFFECTS -->
+
+    <div class="flash" id="flash31"></div>
+    <div class="projectiles" id="projectiles31"></div>
+
+    <!-- WELCOME -->
+    <div class="overlay" id="welcome31" hidden>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle31">
+            <div style="font-size:12px;color:#aab0bf">COLLAPSE COMBAT</div>
+            <div class="result" id="welcomeTitle31">¡Bienvenido!</div>
+            <div id="welcomeMessage31">Eliminá grupos de fichas y derrotá al enemigo.</div>
+            <button class="retry" id="start31" disabled>Comenzar</button>
+            <button class="retry back" id="welcomeBack31">Volver</button>
+        </div>
+    </div>
+
+    <!-- PAUSE -->
+    <div class="overlay" id="pauseOverlay31" hidden>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pauseTitle31">
+            <div class="result" id="pauseTitle31">Pausa</div>
+            <button class="retry" id="resume31">Continuar</button>
+            <button class="retry back" id="pauseBack31">Elegir enemigo</button>
+        </div>
+    </div>
+
+    <!-- GAME OVER -->
+
+    <div class="overlay" id="overlay31" hidden>
+
+        <div class="modal"
+             role="dialog"
+             aria-modal="true">
+
+            <div style="font-size:12px;color:#aab0bf">
+                FIN DEL COMBATE
+            </div>
+
+            <div class="winner" id="winner31"></div>
+            <div class="result" id="result31"></div>
+            <div id="winnerText31"></div>
+
+            <button class="retry" id="retry31">
+                ↻ Reintentar
+            </button>
+            <button class="retry back" id="resultBack31">Elegir enemigo</button>
+
+        </div>
+    </div>
+</div>
+
+<!-- ========================================
+     GAME LOGIC
+     ======================================== -->
+
+<script>
+(async () => {
+
+    /* CONFIGURATION */
+
+    const root = document.getElementById('cc31');
+    const $ = id => root.querySelector('#' + id + '31');
+
+    async function loadConfig(path) {
+        const response = await fetch(path, { cache: 'no-store' });
+        if (!response.ok) throw new Error(path + ': HTTP ' + response.status);
+        const data = await response.json();
+        if (!data || typeof data !== 'object' || Array.isArray(data)) {
+            throw new Error(path + ': se esperaba un objeto JSON.');
+        }
+        return data;
+    }
+
+    const catalogPath = 'assets/enemies/index.json';
+    let cfg, enemyCfg;
+    let enemies = [];
+    let selectedEnemy = 0;
+    let COLS, ROWS, SIZE, movesPerAttack;
+
+    // Paths in the catalog are relative to its directory.
+    // Image paths in game.json and each enemy JSON are relative to index.html.
+    function validateEnemy(data, path) {
+        const { rows, columns } = data;
+        if (!Number.isSafeInteger(rows) || !Number.isSafeInteger(columns) ||
+            rows < 1 || columns < 1 || !Number.isSafeInteger(rows * columns) ||
+            rows * columns < 3) {
+            throw new Error(path + ': rows y columns deben ser enteros positivos (mínimo 3 celdas en total).');
+        }
+        if (typeof data.name !== 'string' || !data.name.trim() ||
+            typeof data.image !== 'string' || !data.image.trim()) {
+            throw new Error(path + ': falta name o image.');
+        }
+        for (const flag of ['shieldEnabled', 'specialEnabled']) {
+            if (data[flag] === undefined) data[flag] = true;
+            if (typeof data[flag] !== 'boolean') throw new Error(path + ': ' + flag + ' debe ser booleano.');
+        }
+        const weights = data.colorWeights;
+        if (!weights || !['red', 'blue', 'yellow', 'green'].every(c =>
+            typeof weights[c] === 'number' && Number.isFinite(weights[c]) && weights[c] >= 0) ||
+            !['red', 'blue', 'yellow', 'green'].some(c => weights[c] > 0)) {
+            throw new Error(path + ': colorWeights requiere cuatro pesos no negativos y al menos uno positivo.');
+        }
+        return data;
+    }
+
+    try {
+        const [gameConfig, catalog] = await Promise.all([
+            loadConfig('game.json'),
+            loadConfig(catalogPath)
+        ]);
+        cfg = gameConfig;
+        if (!Array.isArray(catalog.enemies) || !catalog.enemies.length ||
+            catalog.enemies.some(path => typeof path !== 'string' || !path.trim())) {
+            throw new Error(catalogPath + ': se esperaba una lista no vacía en enemies.');
+        }
+        const catalogURL = new URL(catalogPath, document.baseURI);
+        enemies = await Promise.all(catalog.enemies.map(async path => {
+            const url = new URL(path, catalogURL);
+            return validateEnemy(await loadConfig(url), path);
+        }));
+    } catch (error) {
+        console.error('No se pudo cargar la configuración:', error);
+        $('selectorTitle').textContent = 'Error de configuración';
+        $('selectorStatus').textContent = location.protocol === 'file:'
+            ? 'Abrí el juego desde un servidor HTTP (por ejemplo, GitHub Pages o python3 -m http.server).'
+            : 'Revisá game.json y el catálogo de enemigos. ' + error.message;
+        return;
+    }
+
+    document.title = 'Collapse Combat ' + cfg.version;
+    $('version').textContent = 'PROTOTIPO ' + cfg.version;
+    $('selectorVersion').textContent = 'PROTOTIPO ' + cfg.version;
+
+    function setCharacter(role, name, path) {
+        $(role + 'Name').textContent = name;
+        $(role + 'Name').title = name;
+        const img = $(role + 'Face').querySelector('img');
+        img.alt = name;
+        img.src = path;
+    }
+
+    setCharacter('player', cfg.playerName, cfg.playerImage);
+
+    /* GAME STATE */
+
+    const colors = [
+        '#e34c55',
+        '#4285e8',
+        '#e5b83b',
+        '#39a86b',
+        '#52566b',
+        '#52566b'
+    ];
+
+    const symbols = ['⚔', '◆', 'ϟ', '●', '💣', '❤️'];
+    const combatIcons = ['<svg class="combat-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 12V6a2 2 0 0 1 4 0v5h1V4a2 2 0 0 1 4 0v7h1V4a2 2 0 0 1 4 0v7h1V6a2 2 0 0 1 4 0v8c0 3-2 5-4 7H8l-5-5z"/><path d="M4 12h9q3 0 3 3H9" fill="none" stroke="#8e333c" stroke-width="1.2" stroke-linecap="round"/></svg>', '<svg class="combat-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2 22 6v6c0 5-4 8-10 11C6 20 2 17 2 12V6z"/></svg>'];
+    function setIcon(el, type) {
+        if (type === 1 && !enemyCfg.shieldEnabled) el.textContent = '■';
+        else if (type === 2 && !enemyCfg.specialEnabled) el.textContent = '▲';
+        else if (type < 2) el.innerHTML = combatIcons[type];
+        else if (type >= 4) {
+            const icon = document.createElement('span');
+            icon.className = 'item-icon';
+            icon.setAttribute('aria-hidden', 'true');
+            icon.textContent = symbols[type];
+            el.replaceChildren(icon);
+        } else el.textContent = symbols[type];
+    }
+
+    const labels = [
+        'Ataque',
+        'Escudo',
+        'Energía',
+        'Neutro',
+        'Bomba',
+        'Corazón'
+    ];
+
+    let board;
+    let hp;
+    let enemy;
+    let shield;
+    let energy;
+    let moves;
+    // Legacy timed-mode state:
+    // let remaining;
+    // let last;
+    let active;
+    let paused;
+    let busy;
+
+    let epoch = 0;
+    let ended = false;
+    let animations = [];
+
+    let weights = [];
+    let totalWeight = 0;
+    const random = () => {
+        let r = Math.random() * totalWeight;
+        for (let i = 0; i < weights.length; i++) {
+            r -= weights[i];
+            if (r < 0) return i;
+        }
+        return weights.findLastIndex(w => w > 0);
+    };
+
+    const clamp = (n, min, max) =>
+        Math.max(min, Math.min(max, n));
+
+    /* GROUP DETECTION */
+
+    function group(i) {
+
+        const t = board[i];
+
+        if (t < 0 || t >= 4) {
+            return [];
+        }
+
+        const seen = new Set([i]);
+        const q = [i];
+
+        while (q.length) {
+
+            const k = q.pop();
+            const x = k % COLS;
+            const y = Math.floor(k / COLS);
+
+            const neighbors = [
+                [x - 1, y],
+                [x + 1, y],
+                [x, y - 1],
+                [x, y + 1]
+            ];
+
+            for (const [a, b] of neighbors) {
+
+                const n = b * COLS + a;
+
+                if (
+                    a >= 0 &&
+                    a < COLS &&
+                    b >= 0 &&
+                    b < ROWS &&
+                    !seen.has(n) &&
+                    board[n] === t
+                ) {
+                    seen.add(n);
+                    q.push(n);
+                }
+            }
+        }
+
+        return [...seen];
+    }
+
+    function playable() {
+        return board.some(
+            (v, i) =>
+                v >= 4 ||
+                (v >= 0 && group(i).length >= 3)
+        );
+    }
+
+    /* RADIAL INDICATORS */
+
+    function dial(el, value, max, color, track) {
+
+        const degrees = clamp(value / max, 0, 1) * 360;
+
+        el.style.background =
+            `conic-gradient(${color} ${degrees}deg, ${track} 0deg)`;
+    }
+
+    /* INTERFACE RENDERING */
+
+    /* Legacy timed-mode rendering (disabled in 0.4.1).
+    function renderClock() {
+        $('clockText').textContent =
+            Math.ceil(remaining);
+
+        dial(
+            $('clockDial'),
+            remaining,
+            enemyCfg.attackSeconds,
+            '#e34c55',
+            '#513039'
+        );
+
+        const warn =
+            active &&
+            !paused &&
+            !ended &&
+            remaining <= 2;
+
+        $('clockDial').classList.toggle('warning', warn);
+        $('enemyFace').classList.toggle('warning', warn);
+
+    }
+
+    */
+
+    // Render one segment per move when they remain visually distinguishable.
+    // Very large attack thresholds use a proportional, continuous charge.
+    const chargeMeter = $('attackCharge');
+    let chargeSegments = [];
+    let chargeFill = null;
+
+    function configureAttackCharge() {
+        chargeMeter.replaceChildren();
+        chargeMeter.classList.remove('continuous', 'is-full');
+        chargeSegments = [];
+        chargeFill = null;
+        chargeMeter.setAttribute('aria-valuemax', movesPerAttack);
+
+        if (movesPerAttack <= 20) {
+            for (let i = 0; i < movesPerAttack; i++) {
+                const segment = document.createElement('div');
+                segment.className = 'charge-segment';
+                segment.setAttribute('aria-hidden', 'true');
+                chargeMeter.appendChild(segment);
+                chargeSegments.push(segment);
+            }
+        } else {
+            chargeMeter.classList.add('continuous');
+            const track = document.createElement('div');
+            track.className = 'charge-track';
+            track.setAttribute('aria-hidden', 'true');
+            chargeFill = document.createElement('div');
+            chargeFill.className = 'charge-fill';
+            track.appendChild(chargeFill);
+            chargeMeter.appendChild(track);
+        }
+    }
+
+    function renderAttackCharge() {
+        chargeSegments.forEach((segment, i) => {
+            segment.classList.toggle('charged', i < moves);
+        });
+        if (chargeFill) chargeFill.style.height = (moves / movesPerAttack * 100) + '%';
+        chargeMeter.classList.toggle('is-full', moves >= movesPerAttack);
+        chargeMeter.setAttribute('aria-valuenow', moves);
+        chargeMeter.setAttribute('aria-valuetext',
+            moves + ' de ' + movesPerAttack + ' jugadas acumuladas');
+    }
+
+    function render() {
+
+        $('enemyText').textContent =
+            Math.max(0, enemy) + ' / ' + enemyCfg.maxHealth;
+
+        $('enemyBar').style.width =
+            clamp(enemy / enemyCfg.maxHealth * 100, 0, 100) + '%';
+
+        $('hpText').textContent =
+            Math.max(0, hp) + ' / ' + cfg.playerMaxHealth;
+
+        $('hpBar').style.width =
+            clamp(hp / cfg.playerMaxHealth * 100, 0, 100) + '%';
+
+        dial($('shieldDial'), shield, cfg.maxShield, '#65afff', '#24496e');
+
+        $('shieldText').textContent =
+            shield + ' / ' + cfg.maxShield;
+
+        // renderClock(); // Legacy timed-mode indicator.
+        renderAttackCharge();
+
+        const ready = energy >= cfg.maxEnergy;
+
+        dial(
+            $('energyDial'),
+            energy,
+            cfg.maxEnergy,
+            ready ? '#ffe45a' : '#9b802e',
+            '#51482c'
+        );
+
+        $('energyText').textContent =
+            energy + ' / ' + cfg.maxEnergy;
+
+        $('energyStatus').textContent =
+            'ESPECIAL';
+
+        $('special').classList.toggle('ready', ready);
+        $('special').setAttribute('aria-valuemax', cfg.maxEnergy);
+        $('special').setAttribute('aria-valuenow', energy);
+
+        const pauseButton = $('pause');
+        const pauseIcon = paused ? '▶' : 'Ⅱ';
+        if (pauseButton.textContent !== pauseIcon) pauseButton.textContent = pauseIcon;
+        if (pauseButton.disabled !== (!active || ended)) pauseButton.disabled = !active || ended;
+        $('reset').disabled = !$('welcome').hidden;
+        $('full').disabled = !$('welcome').hidden;
+        $('board').inert = !$('welcome').hidden;
+
+        $('pauseOverlay').hidden = !paused;
+        root.classList.toggle('is-paused', paused);
+        root.querySelector('.gamebody').inert = paused;
+    }
+
+    /* ANIMATION MANAGEMENT */
+
+    function animate(el, frames, options) {
+
+        if (!el.animate) {
+            return null;
+        }
+
+        const a = el.animate(frames, options);
+
+        animations.push(a);
+
+        a.onfinish = a.oncancel = () => {
+            animations = animations.filter(x => x !== a);
+        };
+
+        if (paused) {
+            a.pause();
+        }
+
+        return a;
+    }
+
+    /* BOARD RENDERING */
+
+    function draw(distances = null) {
+
+        $('board').innerHTML = '';
+
+        board.forEach((v, i) => {
+
+            const b = document.createElement('button');
+
+            b.className =
+                'cell' + (v < 0 ? ' empty' : '');
+
+            if (v >= 0) {
+
+                b.style.background = colors[v];
+                setIcon(b, v);
+                b.setAttribute('aria-label', v === 1 && !enemyCfg.shieldEnabled ? 'Azul neutro, cuadrado' : v === 2 && !enemyCfg.specialEnabled ? 'Amarillo neutro, triángulo' : labels[v]);
+                if (v >= 4) {
+                    b.classList.add('item', v === 4 ? 'bomb' : 'heart');
+                }
+                b.onclick = () => tap(i);
+
+            } else {
+
+                b.disabled = true;
+            }
+
+            $('board').appendChild(b);
+        });
+
+        if (distances) {
+
+            const h = $('board')
+                .firstElementChild
+                .getBoundingClientRect()
+                .height + 4;
+
+            [...$('board').children].forEach((b, i) => {
+
+                if (distances[i] > 0) {
+
+                    animate(
+                        b,
+                        [
+                            {
+                                transform:
+                                    `translateY(${-distances[i] * h}px)`
+                            },
+                            {
+                                transform: 'translateY(0)'
+                            }
+                        ],
+                        {
+                            duration: 180,
+                            easing: 'ease-in'
+                        }
+                    );
+                }
+            });
+        }
+
+        render();
+    }
+
+    /* COMBAT IMPACT EFFECTS */
+
+    function impact(target, strong = false) {
+
+        const flash = $('flash');
+
+        flash.getAnimations().forEach(a => a.cancel());
+
+        flash.style.background =
+            target === 'player'
+                ? '#ff253d'
+                : '#24e778';
+
+        animate(
+            flash,
+            [
+                { opacity: strong ? 0.26 : 0.17 },
+                { opacity: 0 }
+            ],
+            {
+                duration: 200,
+                easing: 'ease-out'
+            }
+        );
+
+        const face =
+            target === 'player'
+                ? $('playerFace')
+                : $('enemyFace');
+
+        const d = strong ? 6 : 4;
+
+        animate(
+            face,
+            [
+                { transform: 'translateX(0)' },
+                { transform: `translateX(${-d}px)` },
+                { transform: `translateX(${d}px)` },
+                { transform: `translateX(${-d}px)` },
+                { transform: `translateX(${d / 2}px)` },
+                { transform: 'translateX(0)' }
+            ],
+            {
+                duration: strong ? 450 : 300
+            }
+        );
+    }
+
+    /* GAME OVER */
+
+    function showResult(won, token) {
+
+        setTimeout(() => {
+
+            if (token !== epoch || !ended) {
+                return;
+            }
+
+            $('winner').innerHTML =
+                $(won ? 'playerFace' : 'enemyFace').innerHTML;
+
+            $('result').textContent =
+                won ? '¡VICTORIA!' : '¡DERROTA!';
+
+            $('result').style.color =
+                won ? '#39ac75' : '#e34c55';
+
+            $('winnerText').textContent =
+                (won ? cfg.playerName : enemyCfg.name) + ' ganó la partida';
+
+            $('overlay').hidden = false;
+
+        }, 500);
+    }
+
+    function finish() {
+
+        if (!ended && (enemy <= 0 || hp <= 0)) {
+
+            const won = enemy <= 0;
+
+            enemy = Math.max(0, enemy);
+            hp = Math.max(0, hp);
+
+            active = false;
+            ended = true;
+
+            showResult(won, epoch);
+        }
+
+        render();
+    }
+
+    /* PAUSABLE WAIT */
+
+    function wait(ms, token) {
+
+        return new Promise(resolve => {
+
+            let left = ms;
+            let prev = performance.now();
+
+            function step(now) {
+
+                if (token !== epoch) {
+                    resolve(false);
+                    return;
+                }
+
+                if (!paused) {
+                    left -= now - prev;
+                }
+
+                prev = now;
+
+                if (left <= 0) {
+                    resolve(true);
+                } else {
+                    requestAnimationFrame(step);
+                }
+            }
+
+            requestAnimationFrame(step);
+        });
+    }
+
+    /* ELEMENT POSITION */
+
+    function center(el) {
+
+        const r = el.getBoundingClientRect();
+        const p = root.getBoundingClientRect();
+
+        return {
+            x: r.left + r.width / 2 - p.left + root.scrollLeft,
+            y: r.top + r.height / 2 - p.top + root.scrollTop
+        };
+    }
+
+    /* ATTACK PROJECTILES */
+
+    async function fly(origins, special, token, charge = null) {
+
+        const target = center(charge === 'heart'
+            ? $('hpBar').parentElement
+            : $(charge === 'enemyAttack' ? 'playerFace' : charge === 'energy' ? 'energyIcon' : charge === 'shield' ? 'shieldIcon' : 'enemyFace'));
+
+        const duration = charge === 'enemyAttack' ? 480 : special ? 360 : 300;
+
+        const nodes = origins.map(p => {
+
+            const el = document.createElement('span');
+
+            const size = charge === 'enemyAttack' ? 29 : special ? 38 : 23;
+
+            el.className = 'projectile';
+            if (charge === 'heart') el.textContent = symbols[5];
+            else setIcon(el, charge === 'shield' ? 1 : charge === 'energy' || special ? 2 : 0);
+
+            el.style.cssText = `
+                left:${p.x - size / 2}px;
+                top:${p.y - size / 2}px;
+                width:${size}px;
+                height:${size}px;
+                font-size:${size}px;
+                color:${charge === 'enemyAttack' ? '#ff6868' : charge === 'heart' ? '#ff729a' : charge === 'shield' ? '#75aaff' : charge === 'energy' || special ? '#ffe45a' : '#ff858b'};
+            `;
+
+            $('projectiles').appendChild(el);
+
+            const dx = target.x - p.x;
+            const dy = target.y - p.y;
+
+            animate(
+                el,
+                [
+                    {
+                        transform: 'translate(0,0) scale(1)',
+                        opacity: 1
+                    },
+                    {
+                        transform:
+                            `translate(${dx * 0.85}px,${dy * 0.85}px) scale(${special ? 1.15 : 0.85})`,
+                        opacity: 1,
+                        offset: 0.85
+                    },
+                    {
+                        transform:
+                            `translate(${dx}px,${dy}px) scale(0.4)`,
+                        opacity: 0
+                    }
+                ],
+                {
+                    duration,
+                    easing: 'cubic-bezier(.3,.1,.65,1)',
+                    fill: 'forwards'
+                }
+            );
+
+            return el;
+        });
+
+        const ok = await wait(duration, token);
+
+        nodes.forEach(el => el.remove());
+
+        return ok && !ended;
+    }
+
+    /* BOARD GRAVITY AND REFILL */
+
+    function fall() {
+
+        const distances = Array(SIZE).fill(0);
+
+        for (let x = 0; x < COLS; x++) {
+
+            let write = ROWS - 1;
+
+            for (let y = ROWS - 1; y >= 0; y--) {
+
+                if (board[y * COLS + x] !== -1) {
+
+                    board[write * COLS + x] =
+                        board[y * COLS + x];
+
+                    distances[write * COLS + x] =
+                        write - y;
+
+                    write--;
+                }
+            }
+
+            const count = write + 1;
+
+            for (let y = write; y >= 0; y--) {
+
+                board[y * COLS + x] = random();
+
+                distances[y * COLS + x] = count;
+            }
+        }
+
+        return distances;
+    }
+
+    /* SPECIAL ITEM SPAWNING */
+
+    function spawnItem(type, index) {
+        // Use the tapped cell; each item type has its own multiplicity flag.
+        const allowMultiple = type === 4 ? cfg.allowMultipleBombs : cfg.allowMultipleHearts;
+        if ((!allowMultiple && board.includes(type)) || board[index] !== -1) return false;
+        board[index] = type;
+        return true;
+    }
+
+    /* ENSURE PLAYABLE BOARD */
+
+    function ensurePlayable() {
+
+        if (playable()) {
+            return;
+        }
+
+        const items = board
+            .map((v, i) => ({ v, i }))
+            .filter(o => o.v >= 4);
+
+        for (let attempt = 0; attempt < 100; attempt++) {
+            board = Array.from({ length: SIZE }, random);
+            items.forEach(o => { board[o.i] = o.v; });
+            if (playable()) return;
+        }
+
+        // Guarantee a connected group even on very small rectangular boards.
+        // No special items are present here: a board with an item is playable.
+        const indices = COLS >= 3 ? [0, 1, 2]
+            : ROWS >= 3 ? [0, COLS, 2 * COLS]
+            : [0, 1, COLS];
+        const type = random();
+        indices.forEach(i => { board[i] = type; });
+
+    }
+
+    /* BOARD SETTLING */
+
+    async function settle(token) {
+
+        draw();
+
+        if (!await wait(120, token)) {
+            return false;
+        }
+
+        draw(fall());
+
+        return await wait(180, token);
+    }
+
+    /* SPECIAL ITEM ACTIVATION */
+
+    function blastArea(i) {
+        const x = i % COLS;
+        const y = Math.floor(i / COLS);
+        const area = [];
+        for (let row = Math.max(0, y - 1); row <= Math.min(ROWS - 1, y + 1); row++) {
+            for (let col = Math.max(0, x - 1); col <= Math.min(COLS - 1, x + 1); col++) {
+                area.push(row * COLS + col);
+            }
+        }
+        return area;
+    }
+
+    async function blast(i, area, token) {
+        const cells = $('board').children;
+        const origin = center(cells[i]);
+        const size = cells[i].getBoundingClientRect().width;
+        const boardCenter = center($('board'));
+        const bounds = $('board').getBoundingClientRect();
+        const nodes = [];
+
+        function effect(point, diameter, className, frames) {
+            const el = document.createElement('span');
+            el.className = className;
+            el.style.cssText = `
+                left:${point.x - diameter / 2}px;
+                top:${point.y - diameter / 2}px;
+                width:${diameter}px;
+                height:${diameter}px;
+            `;
+            // Keep the flash over the board, including at edges and corners.
+            const left = point.x - diameter / 2;
+            const top = point.y - diameter / 2;
+            const insets = [
+                boardCenter.y - bounds.height / 2 - top,
+                left + diameter - (boardCenter.x + bounds.width / 2),
+                top + diameter - (boardCenter.y + bounds.height / 2),
+                boardCenter.x - bounds.width / 2 - left
+            ].map(v => Math.max(0, v) + 'px');
+            el.style.clipPath = 'inset(' + insets.join(' ') + ')';
+            $('projectiles').appendChild(el);
+            nodes.push(el);
+            animate(el, frames, { duration: 120, easing: 'ease-out', fill: 'forwards' });
+        }
+
+        for (const k of area) {
+            effect(center(cells[k]), size, 'blast-cell', [
+                { opacity: 1, transform: 'scale(.45)' },
+                { opacity: 0.85, transform: 'scale(1)', offset: 0.35 },
+                { opacity: 0, transform: 'scale(.75)' }
+            ]);
+        }
+
+        effect(origin, size * 3, 'blast-wave', [
+            { opacity: 1, transform: 'scale(.18)' },
+            { opacity: 0.9, transform: 'scale(.65)', offset: 0.4 },
+            { opacity: 0, transform: 'scale(1)' }
+        ]);
+
+        const ok = await wait(120, token);
+        nodes.forEach(el => el.remove());
+        return ok;
+    }
+
+    function bombChain(i) {
+        const bombs = new Set([i]);
+        const area = new Set();
+        // Discover all connected blasts before clearing or moving any cells.
+        for (const bomb of bombs) {
+            for (const k of blastArea(bomb)) {
+                area.add(k);
+                if (board[k] === 4) bombs.add(k);
+            }
+        }
+        return { bombs: [...bombs], area: [...area] };
+    }
+
+    async function activateItem(i, token) {
+        const type = board[i];
+        const chain = type === 4 ? bombChain(i) : { bombs: [], area: [i] };
+        const origin = center($('board').children[i]);
+
+        // Capture positions before draw() replaces cells.
+        const effect = type === 4
+            ? Promise.all(chain.bombs.map(k => blast(k, blastArea(k), token))).then(results => results.every(Boolean))
+            : fly([origin], false, token, 'heart');
+
+        // Clear the union once. Collateral hearts do not heal or activate.
+        chain.area.forEach(k => { board[k] = -1; });
+        const falling = settle(token);
+
+        if (type === 4) {
+            enemy -= cfg.bombDamage * chain.bombs.length;
+            impact('enemy', true);
+            finish();
+        }
+
+        const arrived = await effect;
+        if (token !== epoch) return false;
+
+        if (type === 5 && arrived && !ended) {
+            hp = Math.min(cfg.playerMaxHealth, hp + cfg.potionHeal);
+            animate($('hpBar').parentElement, [
+                { filter: 'brightness(1.8)' },
+                { filter: 'brightness(1)' }
+            ], { duration: 200, easing: 'ease-out' });
+            render();
+        }
+
+        if (!await falling || token !== epoch) return false;
+        if (!ended) ensurePlayable();
+        draw();
+        return true;
+    }
+
+    /* AUTOMATIC SPECIAL ATTACK */
+
+    async function fireSpecial(token) {
+        if (!enemyCfg.specialEnabled || token !== epoch || !active || paused || ended || energy < cfg.maxEnergy) return;
+
+        const origin = center($('energyIcon'));
+        energy -= cfg.maxEnergy;
+        render();
+
+        const arrived = await fly([origin], true, token);
+        if (!arrived || token !== epoch) return;
+
+        enemy -= cfg.specialDamage;
+        impact('enemy', true);
+        finish();
+    }
+
+    /* ENEMY ATTACK BY VALID PLAYER MOVES */
+
+    async function completeMove(token) {
+        if (token !== epoch) return;
+
+        // Count once per successful player action, never per bomb in a chain
+        // or per automatic special attack. Resolve all player effects first.
+        moves++;
+        renderAttackCharge();
+
+        if (!ended && moves >= movesPerAttack) {
+            // Show the fully charged meter briefly before the enemy strikes.
+            // wait() respects both pause and reset.
+            if (!await wait(450, token) || token !== epoch || ended) return;
+
+            // Launch a small fan of attack icons from the enemy to the player.
+            const origin = center($('enemyFace'));
+            const origins = [-18, -9, 0, 9, 18].map(offset => ({
+                x: origin.x + Math.abs(offset) * 0.4,
+                y: origin.y + offset
+            }));
+            if (!await fly(origins, false, token, 'enemyAttack') || token !== epoch || ended) return;
+
+            const absorbed = Math.min(shield, enemyCfg.damage);
+            shield -= absorbed;
+            hp -= enemyCfg.damage - absorbed;
+            moves = 0;
+
+            impact('player');
+        }
+
+        busy = false;
+        finish();
+        draw();
+    }
+
+    /* PLAYER INPUT */
+
+    async function tap(i) {
+        if (!active || paused || busy || ended || board[i] < 0) return;
+
+        const t = board[i];
+        const token = epoch;
+
+        if (t >= 4) {
+            busy = true;
+            if (await activateItem(i, token)) await completeMove(token);
+            return;
+        }
+
+        const g = group(i);
+        const n = g.length;
+        if (n < 3) return;
+
+        busy = true;
+        const origins = g.map(k => center($('board').children[k]));
+
+        if (t === 1 && enemyCfg.shieldEnabled) {
+            shield = Math.min(cfg.maxShield, shield + n * cfg.blueShield);
+        }
+
+        if (t === 2 && enemyCfg.specialEnabled) {
+            energy = Math.min(cfg.maxEnergy, energy + n * cfg.yellowEnergy);
+        }
+
+        g.forEach(k => { board[k] = -1; });
+        // Show the new item at the tapped cell before gravity and refill.
+        if (t === 0 && n >= cfg.bombGroupSize) spawnItem(4, i);
+        if (t === 1 && enemyCfg.shieldEnabled && n >= cfg.heartGroupSize) spawnItem(5, i);
+        const falling = settle(token);
+
+        if (t === 0) {
+            const arrived = await fly(origins, false, token);
+            if (arrived && token === epoch) {
+                enemy -= n * cfg.redDamage;
+                impact('enemy');
+                finish();
+            }
+        }
+
+        if ((t === 1 && enemyCfg.shieldEnabled) || (t === 2 && enemyCfg.specialEnabled)) {
+            await fly(origins, false, token, t === 1 ? 'shield' : 'energy');
+        }
+
+        if (!await falling || token !== epoch) return;
+
+        if (!ended) {
+            ensurePlayable();
+            draw();
+
+            if (t === 2 && enemyCfg.specialEnabled && energy >= cfg.maxEnergy) {
+                await fireSpecial(token);
+                if (token !== epoch) return;
+            }
+        }
+
+        await completeMove(token);
+    }
+
+    /* RESET GAME */
+
+    function cancelBattleEffects() {
+        epoch++;
+        [...animations].forEach(a => a.cancel());
+        animations = [];
+        $('projectiles').replaceChildren();
+        $('winner').replaceChildren();
+    }
+
+    function reset(showWelcome = false) {
+        cancelBattleEffects();
+        $('overlay').hidden = true;
+        $('welcome').hidden = !showWelcome;
+
+        hp = cfg.playerMaxHealth;
+        enemy = enemyCfg.maxHealth;
+        shield = 0;
+        energy = 0;
+        // remaining = enemyCfg.attackSeconds; // Legacy timed-mode reset.
+        moves = 0;
+
+        active = !showWelcome;
+        paused = false;
+        busy = false;
+        ended = false;
+
+        // last = performance.now(); // Legacy timed-mode bookkeeping.
+
+        board = Array.from({ length: SIZE }, random);
+        ensurePlayable();
+        draw();
+    }
+
+    /* PAUSE BUTTON */
+
+    function togglePause() {
+
+        if (!active || ended) {
+            return;
+        }
+
+        paused = !paused;
+
+        // last = performance.now(); // Legacy timed-mode bookkeeping.
+
+        animations.forEach(a => {
+
+            if (paused) {
+                a.pause();
+            } else {
+                a.play();
+            }
+        });
+
+        render();
+        $(paused ? 'resume' : 'pause').focus({ preventScroll: true });
+    }
+
+    $('pause').onclick = togglePause;
+    $('resume').onclick = togglePause;
+
+    /* RESET AND RETRY */
+
+    $('start').onclick = () => {
+        if ($('welcome').hidden || ended) return;
+        $('welcome').hidden = true;
+        active = true;
+        // last = performance.now(); // Legacy timed-mode bookkeeping.
+        render();
+    };
+
+    $('reset').onclick = () => reset();
+    $('retry').onclick = () => reset();
+
+    /* FULLSCREEN ICON */
+
+    function fullIcon() {
+
+        const expanded =
+            document.fullscreenElement === root ||
+            root.classList.contains('expanded');
+
+        const path = expanded
+            ? 'M3 9H9V3M21 9H15V3M9 21V15H3M15 21V15H21'
+            : 'M9 3H3V9M15 3H21V9M3 15V21H9M21 15V21H15';
+
+        $('full').innerHTML = `
+            <svg
+                width="19"
+                height="19"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2">
+                <path d="${path}"/>
+            </svg>
+        `;
+
+        $('full').setAttribute(
+            'aria-label',
+            expanded
+                ? 'Salir de pantalla completa'
+                : 'Pantalla completa'
+        );
+    }
+
+    /* FULLSCREEN BUTTON */
+
+    $('full').onclick = async () => {
+
+        if (document.fullscreenElement === root) {
+
+            try {
+                await document.exitFullscreen();
+            } catch (e) {
+                // Fullscreen exit unavailable.
+            }
+
+        } else if (root.classList.contains('expanded')) {
+
+            root.classList.remove('expanded');
+
+        } else {
+
+            try {
+
+                if (!root.requestFullscreen) {
+                    throw new Error('Unavailable');
+                }
+
+                await root.requestFullscreen();
+
+            } catch (e) {
+
+                root.classList.add('expanded');
+            }
+        }
+
+        fullIcon();
+    };
+
+    document.addEventListener(
+        'fullscreenchange',
+        fullIcon
+    );
+
+    /* ENEMY SELECTION AND GAME INITIALIZATION */
+
+    function updateSelection(index) {
+        selectedEnemy = index;
+        [...$('enemyOptions').children].forEach((card, i) => {
+            card.setAttribute('aria-pressed', String(i === selectedEnemy));
+        });
+        $('fight').disabled = false;
+    }
+
+    function showSelector() {
+        cancelBattleEffects();
+        active = false;
+        paused = false;
+        busy = false;
+        ended = false;
+        $('gamebody').inert = false;
+        root.classList.remove('is-paused');
+        $('welcome').hidden = true;
+        $('pauseOverlay').hidden = true;
+        $('overlay').hidden = true;
+        $('gamebody').hidden = true;
+        $('selector').hidden = false;
+        $('enemyOptions').children[selectedEnemy]?.focus({ preventScroll: true });
+    }
+
+    function enterBattle() {
+        if ($('selector').hidden) return;
+        enemyCfg = enemies[selectedEnemy];
+        $('shieldAction').hidden = !enemyCfg.shieldEnabled;
+        $('special').hidden = !enemyCfg.specialEnabled;
+        $('actions').hidden = !enemyCfg.shieldEnabled && !enemyCfg.specialEnabled;
+        weights = ['red', 'blue', 'yellow', 'green'].map(c => enemyCfg.colorWeights[c]);
+        totalWeight = weights.reduce((a, b) => a + b, 0);
+        COLS = enemyCfg.columns;
+        ROWS = enemyCfg.rows;
+        SIZE = COLS * ROWS;
+        const attackMoves = Number(enemyCfg.attackMoves);
+        movesPerAttack = Number.isSafeInteger(attackMoves) && attackMoves > 0
+            ? attackMoves : 3;
+
+        $('board').style.setProperty('--board-columns', COLS);
+        setCharacter('enemy', enemyCfg.name, enemyCfg.image);
+        configureAttackCharge();
+
+        $('selector').hidden = true;
+        $('gamebody').hidden = false;
+        reset(true);
+        $('start').disabled = false;
+        $('start').focus({ preventScroll: true });
+    }
+
+    for (const [index, data] of enemies.entries()) {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'enemy-card';
+        const img = document.createElement('img');
+        img.src = data.image;
+        img.alt = '';
+        const name = document.createElement('span');
+        name.textContent = data.name;
+        card.append(img, name);
+        card.onclick = () => updateSelection(index);
+        $('enemyOptions').appendChild(card);
+    }
+
+    $('selectorStatus').hidden = true;
+    updateSelection(0);
+    $('fight').onclick = enterBattle;
+    $('welcomeBack').onclick = showSelector;
+    $('pauseBack').onclick = showSelector;
+    $('resultBack').onclick = showSelector;
+
+    /* Legacy ENEMY ATTACK TIMER (disabled in 0.4.1).
+
+    const ticker = setInterval(() => {
+
+        if (!root.isConnected) {
+
+            clearInterval(ticker);
+            return;
+        }
+
+        const now = performance.now();
+
+        if (!active || paused || ended) {
+
+            last = now;
+            return;
+        }
+
+        remaining -= (now - last) / 1000;
+
+        last = now;
+
+        if (remaining <= 0) {
+
+            const absorbed = Math.min(shield, enemyCfg.damage);
+
+            shield -= absorbed;
+
+            hp -= enemyCfg.damage - absorbed;
+
+            remaining = enemyCfg.attackSeconds;
+
+            impact('player');
+
+            finish();
+        }
+
+        renderClock();
+
+    }, 50);
+    */
+
+})();
+</script>
+
+</body>
+</html>
