@@ -1,0 +1,17 @@
+{
+    "name": "Enemigo 2",
+    "image": "assets/enemies/fire.png",
+    "maxHealth": 100,
+    "attackMoves": 4,
+    "damage": 16,
+    "rows": 5,
+    "columns": 5,
+    "colorWeights": {
+        "red": 40,
+        "blue": 30,
+        "yellow": 0,
+        "green": 30
+    },
+    "shieldEnabled": true,
+    "specialEnabled": false
+}

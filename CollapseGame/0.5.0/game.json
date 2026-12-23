@@ -1,0 +1,21 @@
+{
+    "version": "0.5.0",
+    "playerName": "Player",
+    "playerImage": "assets/player.png",
+    "playerMaxHealth": 100,
+    "maxShield": 50,
+    "maxEnergy": 30,
+    "redDamage": 2,
+    "bombDamage": 35,
+    "specialDamage": 45,
+    "blueShield": 2,
+    "yellowEnergy": 2,
+    "potionHeal": 25,
+    "bombGroupSize": 6,
+    "heartGroupSize": 6,
+    "allowMultipleBombs": true,
+    "allowMultipleHearts": true,
+    "playerRows": 7,
+    "playerColumns": 7,
+    "showCharacters": false
+}

@@ -1,0 +1,17 @@
+{
+    "name": "Enemigo 1",
+    "image": "assets/enemies/fire.png",
+    "maxHealth": 60,
+    "attackMoves": 5,
+    "damage": 10,
+    "rows": 5,
+    "columns": 5,
+    "colorWeights": {
+        "red": 55,
+        "blue": 0,
+        "yellow": 0,
+        "green": 45
+    },
+    "shieldEnabled": false,
+    "specialEnabled": false
+}
