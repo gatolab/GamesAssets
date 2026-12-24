@@ -1,0 +1,17 @@
+{
+    "name": "Enemigo 3",
+    "image": "assets/enemies/fire.png",
+    "maxHealth": 145,
+    "board": {
+        "rows": 6,
+        "columns": 6,
+        "colorWeights": {
+            "red": 30,
+            "blue": 25,
+            "yellow": 25,
+            "green": 20
+        },
+        "shieldEnabled": true,
+        "specialEnabled": true
+    }
+}
