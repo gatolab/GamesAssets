@@ -1,0 +1,17 @@
+{
+    "name": "Enemigo 4",
+    "image": "assets/enemies/fire.png",
+    "maxHealth": 160,
+    "board": {
+        "rows": 7,
+        "columns": 7,
+        "colorWeights": {
+            "red": 28,
+            "blue": 25,
+            "yellow": 25,
+            "green": 22
+        },
+        "shieldEnabled": true,
+        "specialEnabled": true
+    }
+}
