@@ -6,10 +6,10 @@
         "rows": 7,
         "columns": 7,
         "colorWeights": {
-            "red": 27,
-            "blue": 25,
-            "yellow": 25,
-            "green": 23
+            "red": 33,
+            "blue": 33,
+            "yellow": 33,
+            "green": 0
         },
         "shieldEnabled": true,
         "specialEnabled": true
