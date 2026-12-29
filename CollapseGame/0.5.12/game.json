@@ -1,0 +1,30 @@
+{
+    "version": "0.5.12",
+    "player": {
+        "name": "Player",
+        "image": "assets/player.png",
+        "maxHealth": 100,
+        "maxShield": 50,
+        "maxEnergy": 30
+    },
+    "gameplay": {
+        "min_group_size": 2,
+        "damage": {
+            "red": 2,
+            "bomb": 35,
+            "special": 45
+        },
+        "pointsPerBlock": {
+            "blueShield": 2,
+            "yellowEnergy": 2
+        },
+        "specialItems": {
+            "potionHeal": 25,
+            "bombGroupSize": 6,
+            "heartGroupSize": 6,
+            "allowMultipleBombs": true,
+            "allowMultipleHearts": true
+        }
+    },
+    "showCharacters": true
+}
