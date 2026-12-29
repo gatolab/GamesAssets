@@ -1,0 +1,9 @@
+{
+    "enemies": [
+        "enemy_01.json",
+        "enemy_02.json",
+        "enemy_03.json",
+        "enemy_04.json",
+        "enemy_05.json"
+    ]
+}
