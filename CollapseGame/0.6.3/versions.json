@@ -1,0 +1,41 @@
+{
+    "versions": [
+        {
+            "version": "0.6.3",
+            "changes": [
+                "Rebordes de los símbolos tallados duplicados; relleno oscurecido un 25 %, sombra un 50 % y reflejo inferior mantenido en un 18 % más claro.",
+                "Cantidades de vida con tipografía un punto más pequeña (11 a 10 px) en ambos personajes.",
+                "Franja oscura inferior en los rellenos verde y rojo de las barras de vida, sin afectar el fondo vacío.",
+                "Daño por bloque común configurable mediante gameplay.damage.common_block (valor inicial: 1), en reemplazo del parámetro obsoleto red. Se utiliza para grupos normales y orbes de color de ambos combatientes; el daño de bomba no cambia."
+            ]
+        },
+        {
+            "version": "0.6.2",
+            "changes": [
+                "Figuras sólidas talladas y símbolos especiales con tonos más oscuros del propio bloque.",
+                "Brillo superior sutil para dar más volumen a los bloques.",
+                "Proyectiles de colores simplificados, sin símbolos interiores."
+            ]
+        },
+        {
+            "version": "0.6.1",
+            "changes": [
+                "Símbolos de los bloques más pequeños, finos y en bajo relieve.",
+                "Nuevo indicador radiactivo y bomba ilustrada con volumen y mecha.",
+                "Nuevo indicador de átomo y orbes ilustrados del color correspondiente."
+            ]
+        },
+        {
+            "version": "0.6.0",
+            "changes": [
+                "Contorno configurable para los personajes.",
+                "Nuevos símbolos geométricos para los bloques.",
+                "Bombas generadas con grupos de cualquier color.",
+                "Orbes de energía que eliminan bloques del mismo color.",
+                "Bonificación configurable para el efecto de las orbes.",
+                "Personajes siempre visibles durante el combate.",
+                "Historial de versiones accesible desde el menú de pausa."
+            ]
+        }
+    ]
+}
