@@ -1,0 +1,36 @@
+{
+    "version": "0.6.6",
+    "player": {
+        "name": "Player",
+        "image": "assets/player.png",
+        "maxHealth": 100,
+        "maxShield": 50,
+        "maxEnergy": 30
+    },
+    "gameplay": {
+        "min_group_size": 2,
+        "damage": {
+            "common_block": 1,
+            "bomb": 35,
+            "special": 45,
+            "orbMultiplier": 1.5
+        },
+        "pointsPerBlock": {
+            "blueShield": 2,
+            "yellowEnergy": 2
+        },
+        "specialItems": {
+            "potionHeal": 25,
+            "bombGroupSize": 6,
+            "allowMultipleBombs": true,
+            "orbGroupSize": 9
+        }
+    },
+    "visual": {
+        "characterOutline": {
+            "thickness": 0.5,
+            "color": "#000000",
+            "opacity": 0.8
+        }
+    }
+}

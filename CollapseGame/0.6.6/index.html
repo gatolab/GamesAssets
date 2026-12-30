@@ -1,0 +1,2310 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Collapse Combat</title>
+
+    <!-- ========================================
+         STYLES
+         ======================================== -->
+
+    <style>
+        body {
+            margin: 0;
+            padding: 12px;
+            background: #10131b;
+            font-family: system-ui, sans-serif;
+        }
+
+        #cc31 {
+            box-sizing: border-box;
+            width: 100%;
+            max-width: 464px;
+            aspect-ratio: 9 / 16;
+            display: flex;
+            flex-direction: column;
+            margin: auto;
+            background: #171a24;
+            color: #eee;
+            padding: 12px;
+            border-radius: 14px;
+            font: 14px system-ui;
+            position: relative;
+            overflow: auto;
+        }
+
+        #cc31 * {
+            box-sizing: border-box;
+        }
+
+        #cc31 button {
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        #cc31 .gamebody {
+            display: flex;
+            flex-direction: column;
+            flex: 1 0 auto;
+            width: 100%;
+            max-width: 440px;
+            margin: 0 auto;
+        }
+
+        /* Top-aligned combat composition with consistent vertical spacing. */
+        #cc31 .battle-content {
+            position: relative;
+            margin-top: 0;
+            flex-shrink: 0;
+        }
+        #cc31 .menu-trigger {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            z-index: 3;
+            width: 36px;
+            height: 36px;
+            display: grid;
+            place-items: center;
+            padding: 0;
+            background: transparent;
+            color: white;
+            border: 0;
+            border-radius: 50%;
+        }
+        /* Keep the 36px hit area, but draw a smaller, high-contrast circle. */
+        #cc31 .menu-trigger::before {
+            content: "";
+            position: absolute;
+            inset: 4px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, .80);
+            border: 1px solid rgba(255, 255, 255, .75);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, .55);
+            pointer-events: none;
+        }
+        #cc31 .menu-trigger:active::before { background: rgba(48, 48, 48, .85); }
+        #cc31 .menu-trigger svg { width: 20px; height: 20px; position: relative; pointer-events: none; }
+
+        /* SELECTOR HEADER AND BATTLE FOOTER */
+
+        #cc31 .head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        #cc31 .battle-footer {
+            flex-shrink: 0;
+            margin-top: 12px;
+            width: 100%;
+            text-align: center;
+            display: grid;
+            grid-template-columns: 36px minmax(0, 1fr) 36px;
+            align-items: center;
+        }
+        #cc31 .battle-footer .prototype-version { grid-column: 2; }
+        #cc31 .settings-trigger {
+            grid-column: 3;
+            justify-self: end;
+            height: 36px;
+            width: 36px;
+            display: grid;
+            place-items: center;
+            padding: 0;
+            border: 0;
+            background: transparent;
+            color: #aab0bf;
+            border-radius: 9px;
+            touch-action: manipulation;
+        }
+        #cc31 .settings-trigger svg { width: 22px; height: 22px; pointer-events: none; }
+        #cc31 .settings-trigger:hover, #cc31 .settings-trigger:focus-visible { background: #333846; color: #fff; }
+        #cc31 .settings-trigger:active { background: #454a59; }
+        #cc31 .prototype-version {
+            font-size: 10px;
+            line-height: 1.35;
+            font-weight: 400;
+            color: #aab0bf;
+        }
+        /* CHARACTER HEALTH BARS */
+
+        #cc31 .track {
+            height: 18px;
+            position: relative;
+            background: #353946;
+            border-radius: 4px;
+            overflow: hidden;
+            display: flex;
+        }
+
+        #cc31 .health-value {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            font-size: 10px;
+            line-height: 1;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            color: white;
+            text-shadow: 0 1px 2px #000, 0 0 2px #000;
+            pointer-events: none;
+        }
+        #cc31 .right {
+            justify-content: flex-end;
+        }
+
+        #cc31 .fill {
+            height: 100%;
+            transition: width 0.2s;
+            border-radius: 4px;
+            box-shadow: inset 0 -3px 0 #0003;
+        }
+
+
+        #cc31 .numbers {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 4px;
+            font-size: clamp(10px, 2.7vw, 12px);
+            margin-bottom: 3px;
+            line-height: 1.2;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+        #cc31 .numbers > span:not(.character-name) { flex-shrink: 0; }
+
+        #cc31 .character-name {
+            font-weight: 700;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        #cc31 .enemy-health .numbers { justify-content: flex-end; }
+        #cc31 .enemy-health .character-name { text-align: right; }
+
+        /* Portraits and health bars remain still as the boards resize. */
+        #cc31 .gamebody { container-type: inline-size; }
+        #cc31 .battle-header {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+            align-items: end;
+            gap: 9px;
+        }
+        #cc31 .fighter-health { min-width: 0; }
+        #cc31 .vs {
+            text-align: center;
+            color: #9299ac;
+            font-weight: 900;
+            font-style: italic;
+            font-size: 15px;
+            line-height: 1;
+        }
+        #cc31 .portraits {
+            position: relative;
+            margin: 0 0 8px;
+            overflow: hidden;
+        }
+        #cc31 .stage-image {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+        #cc31 .portrait-layer {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+        #cc31 .character {
+            position: absolute;
+            bottom: var(--ground-offset, 16%);
+            height: var(--character-height, 45%);
+            width: 50%;
+            display: flex;
+            justify-content: center;
+        }
+        #cc31 #playerFace31 { left: 0; }
+        #cc31 #enemyFace31 { left: 50%; }
+        #cc31 button.character {
+            padding: 0;
+            border: 0;
+            background: transparent;
+            touch-action: manipulation;
+            pointer-events: auto;
+            overflow: visible;
+            opacity: 1;
+            appearance: none;
+            -webkit-appearance: none;
+        }
+        /* Disabling the interaction must never dim the combat sprites.
+           Override the generic button:disabled opacity rule. */
+        #cc31 button.character:disabled {
+            opacity: 1;
+            cursor: default;
+            pointer-events: none;
+        }
+        #cc31 button.character:focus-visible {
+            outline: 2px solid #fff;
+            outline-offset: -2px;
+            border-radius: 8px;
+        }
+
+        /* Comic-style action bubbles share the character's tap target. */
+        #cc31 .character-bubble {
+            position: absolute;
+            left: 50%;
+            bottom: calc(100% + 9px);
+            width: 40px;
+            height: 36px;
+            display: grid;
+            place-items: center;
+            background: #fff5dc;
+            color: #302a26;
+            border: 2px solid #302a26;
+            border-radius: 13px;
+            box-shadow: 0 3px 5px #0005;
+            z-index: 2;
+            transform: translateX(-50%);
+            animation: ccBubbleFloat31 2.6s ease-in-out infinite;
+        }
+        #cc31 .character-bubble::after {
+            content: "";
+            position: absolute;
+            width: 9px;
+            height: 9px;
+            left: calc(50% - 5px);
+            bottom: -6px;
+            background: #fff5dc;
+            border-right: 2px solid #302a26;
+            border-bottom: 2px solid #302a26;
+            transform: rotate(45deg);
+            border-bottom-right-radius: 2px;
+        }
+        #cc31 .character-bubble svg {
+            width: 24px;
+            height: 24px;
+            position: relative;
+            z-index: 1;
+            pointer-events: none;
+        }
+        #cc31 button.character:active .character-bubble { background: #f1d8a4; }
+        #cc31.is-paused .character-bubble { animation-play-state: paused; }
+        @keyframes ccBubbleFloat31 {
+            0%, 100% { transform: translate(-50%, 0); }
+            50% { transform: translate(-50%, -4px); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #cc31 .character-bubble { animation: none; }
+        }
+        @media (max-width: 360px) {
+            #cc31 .character-bubble { width: 35px; height: 32px; }
+            #cc31 .character-bubble svg { width: 21px; height: 21px; }
+        }
+        #cc31 .character img {
+            display: block;
+            width: auto;
+            height: 100%;
+            flex: none;
+            filter: var(--character-outline, none);
+        }
+
+        /* Each board keeps its own side. The stage reserves the full active
+           board height, so neither the header nor footer moves between turns. */
+        #cc31 .board-stage {
+            --stage-gap: 8px;
+            display: grid;
+            grid-template-columns: minmax(0, 78fr) minmax(0, 22fr);
+            gap: var(--stage-gap);
+            align-items: start;
+            margin-top: 18px;
+            transition: grid-template-columns .35s ease-in-out;
+        }
+        #cc31 .board-stage.enemy-turn {
+            grid-template-columns: minmax(0, 22fr) minmax(0, 78fr);
+        }
+        #cc31 .board-stage::before {
+            content: "";
+            grid-area: 1 / 1 / 2 / 3;
+            width: calc((100% - var(--stage-gap)) * .78);
+            aspect-ratio: var(--board-columns, 7) / var(--board-rows, 7);
+            visibility: hidden;
+            pointer-events: none;
+        }
+        #cc31 .board-slot {
+            grid-row: 1;
+            min-width: 0;
+            position: relative;
+            container-type: inline-size;
+            --cell-gap: clamp(1px, .9cqw, 4px);
+            --cell-padding: clamp(2px, 1.25cqw, 5px);
+            --outline-inset: calc(1px + var(--cell-padding) - var(--cell-gap) / 2);
+        }
+        #cc31 .player-slot { grid-column: 1; }
+        #cc31 .enemy-slot { grid-column: 2; }
+        #cc31 .board {
+            position: relative;
+            display: grid;
+            grid-template-columns: repeat(var(--board-columns, 7), minmax(0, 1fr));
+            grid-template-rows: repeat(var(--board-rows, 7), minmax(0, 1fr));
+            width: 100%;
+            aspect-ratio: var(--board-columns, 7) / var(--board-rows, 7);
+            gap: var(--cell-gap);
+            background: #10131b;
+            padding: var(--cell-padding);
+            border: 1px solid #3d4453;
+            border-radius: clamp(3px, 2cqw, 8px);
+            overflow: hidden;
+            touch-action: manipulation;
+            transition: filter .35s ease, border-color .35s ease, box-shadow .35s ease;
+            container-type: inline-size;
+        }
+        #cc31 .board.is-inactive { filter: brightness(.47) saturate(.78); }
+        #cc31 .board.is-active {
+            border-color: #929daf;
+            box-shadow: 0 0 0 1px #929daf66;
+        }
+        /* Continuous frame with an upward pointer aimed at the matching
+           portrait. It appears only for the current turn. */
+        #cc31 .board-slot::before,
+        #cc31 .board-slot::after {
+            content: "";
+            position: absolute;
+            z-index: 2;
+            left: 32%;
+            transform: translateX(-50%);
+            clip-path: polygon(50% 0, 100% 100%, 0 100%);
+            pointer-events: none;
+            opacity: 0;
+        }
+        #cc31 .enemy-slot::before,
+        #cc31 .enemy-slot::after { left: 68%; }
+        #cc31 .board-slot::before {
+            top: -10px;
+            width: 17px;
+            height: 11px;
+            background: #929daf;
+        }
+        #cc31 .board-slot::after {
+            top: -7px;
+            width: 12px;
+            height: 9px;
+            background: #10131b;
+        }
+        #cc31 .board-slot.is-active::before,
+        #cc31 .board-slot.is-active::after { opacity: 1; }
+
+        /* One outline path per valid group, over the grid and independent
+           of cell visuals. The overlay scales with the board, without
+           intercepting touches or clicks. */
+        #cc31 .group-outlines {
+            position: absolute;
+            top: var(--outline-inset);
+            left: var(--outline-inset);
+            width: calc(100% - 2 * var(--outline-inset));
+            height: calc(100% - 2 * var(--outline-inset));
+            z-index: 1;
+            overflow: visible;
+            pointer-events: none;
+        }
+        #cc31 .group-outlines path {
+            fill-opacity: .40;
+            fill-rule: evenodd;
+            stroke-width: clamp(1px, .95cqw, 3px);
+            stroke-linejoin: round;
+            vector-effect: non-scaling-stroke;
+            filter: drop-shadow(0 0 1px #10131b);
+        }
+        #cc31 .enemy-board .cell, #cc31 .board.is-inactive .cell { cursor: default; }
+        #cc31.no-turn-transition .board,
+        #cc31.no-turn-transition .board-stage { transition: none; }
+        #cc31 .cell {
+            display: grid;
+            place-items: center;
+            min-width: 0;
+            min-height: 0;
+            overflow: hidden;
+            border: 0;
+            border-radius: clamp(3px, 1.5cqw, 6px);
+            padding: 0;
+            color: #fff;
+            box-shadow: inset 0 2px 0 #ffffff24, inset 0 -3px 0 #0003;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Subtle engraved marks: the original tile color remains dominant. */
+        #cc31 .cell .element-icon {
+            display: block;
+            width: 61%;
+            height: 61%;
+            pointer-events: none;
+        }
+        #cc31 .cell .special-item-icon {
+            display: block;
+            width: 88%;
+            height: 88%;
+            object-fit: contain;
+            pointer-events: none;
+            user-select: none;
+            -webkit-user-drag: none;
+        }
+        #cc31 .board.is-active .cell.hint-dim { filter: brightness(.42) saturate(.7); }
+        #cc31 .cell.selected {
+            box-shadow: inset 0 0 0 2px #fff, inset 0 0 12px #fff9;
+            filter: brightness(1.3);
+        }
+        #cc31 .cell.item {
+            container-type: inline-size;
+            box-shadow: inset 0 0 0 1px var(--item-rim), inset 0 0 8px var(--item-glow);
+            animation: ccItemPulse31 1.7s ease-in-out infinite;
+        }
+        #cc31 .cell.item.selected {
+            box-shadow: inset 0 0 0 2px #fff, inset 0 0 12px #fff9;
+        }
+        #cc31 .cell.bomb { --item-rim: #ffd17a; --item-glow: #ffba4b55; }
+        #cc31 .cell.heart { --item-rim: #ff9cb4; --item-glow: #ff729a55; }
+        #cc31 .item-icon {
+            display: block;
+            font-size: 85cqw;
+            line-height: 1;
+            pointer-events: none;
+        }
+        #cc31.is-paused .cell.item { animation-play-state: paused; }
+        #cc31 .cell.rock {
+            background: linear-gradient(145deg, #a8a9ad 0%, #787b80 48%, #56595e 100%);
+            box-shadow: inset 0 2px 0 #e2e3e54d, inset 0 -3px 0 #181a2170;
+            cursor: default;
+        }
+        #cc31 .cell .rock-icon {
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        #cc31 .cell.empty {
+            background: transparent !important;
+            box-shadow: none;
+        }
+        #cc31 .board .cell:disabled { opacity: 1; }
+        @media (prefers-reduced-motion: reduce) {
+            #cc31 .board, #cc31 .board-stage, #cc31 .fill { transition: none; }
+            #cc31 .cell.item { animation: none; }
+        }
+        @media (max-width: 500px) {
+            body { padding: 5px; }
+            #cc31 { padding: 8px; }
+        }
+        @media (max-width: 500px) and (max-height: 740px) {
+            #cc31 .battle-footer { margin-top: 8px; }
+            #cc31 .head { margin-bottom: 7px; }
+        }
+        /* Reserve room for the new footer control on compact phones without
+           reducing the game boards or clipping the settings button. */
+        @media (max-width: 420px) and (max-height: 740px) {
+            #cc31 .portraits { margin-bottom: 4px; }
+            #cc31 .board-stage { margin-top: 14px; }
+            #cc31 .battle-footer { margin-top: 0; }
+            #cc31 .settings-trigger { height: 30px; }
+        }
+
+        /* COMBAT EFFECTS */
+
+        #cc31 .flash,
+        #cc31 .projectiles {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        #cc31 .flash {
+            opacity: 0;
+        }
+
+        #cc31 .projectiles {
+            z-index: 11;
+            overflow: hidden;
+        }
+
+        #cc31 .projectile {
+            position: absolute;
+            display: grid;
+            place-items: center;
+            font-weight: bold;
+            text-shadow: 0 0 8px currentColor;
+        }
+
+        #cc31 .projectile .special-item-icon {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            pointer-events: none;
+        }
+        #cc31 .projectile.elemental {
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--projectile-color);
+            background: var(--projectile-color);
+        }
+        #cc31 .damage-float {
+            position: absolute;
+            z-index: 2;
+            white-space: nowrap;
+            font-size: clamp(17px, 4.6vw, 23px);
+            font-weight: 900;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+            color: #ff666b;
+            text-shadow: -1px -1px 0 #200b10, 1px -1px 0 #200b10,
+                -1px 1px 0 #200b10, 1px 1px 0 #200b10, 0 2px 6px #000;
+            transform: translate(-50%, -50%);
+        }
+
+        #cc31 .damage-float.healing {
+            color: #65e69a;
+            text-shadow: -1px -1px 0 #0b2515, 1px -1px 0 #0b2515,
+                -1px 1px 0 #0b2515, 1px 1px 0 #0b2515, 0 2px 6px #000;
+        }
+
+        #cc31 .blast-wave {
+            position: absolute;
+            border: 2px solid #ffd17a;
+            border-radius: 50%;
+            background: radial-gradient(circle, #fff4c9cc, #ff9e3f55 45%, transparent 72%);
+            box-shadow: 0 0 14px #ffbd55aa;
+        }
+
+        #cc31 .blast-cell {
+            position: absolute;
+            border-radius: 6px;
+            background: radial-gradient(circle, #fff8d4, #ffb34c99 40%, transparent 75%);
+        }
+
+        /* PAUSE AND WARNING */
+
+        #cc31 .warning {
+            animation: ccWarn31 0.45s infinite alternate;
+        }
+
+        /* GAME OVER */
+
+        #cc31 .overlay {
+            position: fixed;
+            inset: 0;
+            background: #080a12bb;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            -webkit-backdrop-filter: blur(3px);
+            backdrop-filter: blur(3px);
+        }
+
+        #cc31 .overlay[hidden] {
+            display: none;
+        }
+
+        #cc31 .modal {
+            width: 100%;
+            max-width: 280px;
+            padding: 24px;
+            background: #252936;
+            border: 1px solid #454a59;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 12px 50px #0008;
+            animation: ccModal31 0.22s ease-out;
+        }
+
+        #cc31 .winner {
+            height: 120px;
+            display: grid;
+            place-items: center;
+        }
+
+        #cc31 .winner svg,
+        #cc31 .winner img {
+            width: 100px !important;
+            height: 120px !important;
+            object-fit: contain;
+        }
+
+        #cc31 .result {
+            font-size: 27px;
+            font-weight: 900;
+            margin: 12px 0 6px;
+        }
+
+        #cc31 .retry {
+            background: #404656;
+            border: 0;
+            border-radius: 10px;
+            padding: 13px;
+            width: 100%;
+            font-weight: 700;
+            margin-top: 22px;
+        }
+
+        /* BATTLE MENU */
+        #cc31 .menu-modal { padding: 20px; max-height: 100%; overflow: auto; }
+        #cc31 .menu-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+        #cc31 .menu-head h2 { margin: 0; font-size: 20px; }
+        #cc31 .menu-close {
+            display: grid;
+            place-items: center;
+            width: 32px;
+            height: 32px;
+            background: transparent;
+            border: 0;
+            border-radius: 8px;
+            font-size: 25px;
+        }
+        #cc31 .menu-option {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            margin-top: 6px;
+            min-height: 44px;
+            text-align: left;
+            background: #333846;
+            border: 0;
+            border-radius: 9px;
+            font-weight: 600;
+        }
+        #cc31 .menu-option svg { width: 20px; height: 20px; flex: none; }
+        #cc31 .menu-option:hover, #cc31 .menu-close:hover { background: #454a59; }
+        #cc31 .menu-switch {
+            width: 38px;
+            height: 22px;
+            border-radius: 12px;
+            background: #666d7d;
+            margin-left: auto;
+            position: relative;
+            flex: none;
+        }
+        #cc31 .menu-switch::after {
+            content: "";
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: white;
+        }
+        #cc31 .menu-option[aria-checked="true"] .menu-switch { background: #218653; }
+        #cc31 .menu-option[aria-checked="true"] .menu-switch::after { left: 19px; }
+
+        #cc31 .items-modal { max-width: 240px; padding: 16px; }
+        #cc31 .items-modal .menu-option { gap: 12px; }
+        #cc31 .items-modal .menu-option svg { width: 24px; height: 24px; }
+        #cc31 .item-state {
+            margin-left: auto;
+            font-size: 11px;
+            color: #a0e7b7;
+            font-weight: 500;
+        }
+        #cc31 .menu-option:disabled { opacity: .5; cursor: default; }
+
+        /* VERSION HISTORY */
+        #cc31 #historyOverlay31 { padding: 0; }
+        #cc31 .history-modal {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+            max-width: none;
+            padding: clamp(16px, 4vw, 32px);
+            border: 0;
+            border-radius: 0;
+            text-align: left;
+            animation: none;
+        }
+        #cc31 .history-modal .menu-head,
+        #cc31 .history-content { width: 100%; max-width: 640px; margin-inline: auto; }
+        #cc31 .history-content {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            padding: 4px 4px 24px;
+        }
+        #cc31 .history-content section + section { border-top: 1px solid #454a59; margin-top: 24px; padding-top: 20px; }
+        #cc31 .history-content h3 { font-size: 18px; margin: 0 0 12px; }
+        #cc31 .history-content ol { padding-left: 25px; margin: 0; }
+        #cc31 .history-content li { padding-left: 3px; margin-bottom: 10px; line-height: 1.5; }
+
+        /* ENEMY SELECTION */
+
+        #cc31 [hidden] {
+            display: none !important;
+        }
+
+        #cc31 .enemy-selector {
+            width: 100%;
+            max-width: 440px;
+            margin: 0 auto;
+            padding: 0 0 8px;
+        }
+
+        #cc31 .selector-title {
+            margin: 22px 0 16px;
+            font-size: 23px;
+            font-weight: 800;
+            text-align: center;
+        }
+
+        #cc31 .enemy-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(128px, 100%), 1fr));
+            gap: 10px;
+            max-height: min(52dvh, 420px);
+            overflow: auto;
+            padding: 3px;
+        }
+
+        #cc31 .enemy-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            padding: 12px;
+            background: #20232e;
+            border: 2px solid #454a59;
+            border-radius: 12px;
+            font-weight: 700;
+            overflow-wrap: anywhere;
+        }
+
+        #cc31 .enemy-card[aria-pressed="true"] {
+            border-color: #65afff;
+            background: #26394d;
+        }
+
+        #cc31 .enemy-card:focus-visible,
+        #cc31 button:focus-visible {
+            outline: 2px solid #b2d8ff;
+            outline-offset: 2px;
+        }
+
+        #cc31 .enemy-card img {
+            display: block;
+            width: 100%;
+            height: 120px;
+            object-fit: contain;
+        }
+
+        #cc31 .selector-status {
+            text-align: center;
+            color: #aab0bf;
+            overflow-wrap: anywhere;
+        }
+
+        #cc31 button:disabled {
+            opacity: .5;
+            cursor: default;
+        }
+
+        #cc31 .back {
+            margin-top: 8px;
+            background: transparent;
+            border: 1px solid #626776;
+        }
+
+        /* ANIMATIONS */
+
+        @keyframes ccPulse31 {
+            50% {
+                box-shadow: 0 0 24px #eab308dd;
+            }
+        }
+
+        @keyframes ccItemPulse31 {
+            50% {
+                box-shadow: inset 0 0 0 2px var(--item-rim),
+                            inset 0 0 16px var(--item-glow);
+            }
+        }
+
+        @keyframes ccWarn31 {
+            to {
+                filter: brightness(1.65);
+            }
+        }
+
+        @keyframes ccModal31 {
+            from {
+                opacity: 0;
+                transform: scale(0.88);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div id="cc31">
+    <!-- Build the silhouette outline from the PNG alpha, in displayed CSS pixels. -->
+    <svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true" focusable="false">
+        <defs>
+            <filter id="characterOutline31" x="-50%" y="-50%" width="200%" height="200%"
+                    color-interpolation-filters="sRGB" primitiveUnits="userSpaceOnUse">
+                <feMorphology id="outlineRadius31" in="SourceAlpha" operator="dilate" radius="2" result="expanded"/>
+                <feFlood id="outlinePaint31" flood-color="#000000" flood-opacity=".8" result="paint"/>
+                <feComposite in="paint" in2="expanded" operator="in" result="outline"/>
+                <feMerge><feMergeNode in="outline"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+        </defs>
+    </svg>
+
+    <!-- ENEMY SELECTION -->
+    <section class="enemy-selector" id="selector31" aria-labelledby="selectorTitle31">
+        <div class="head">
+            <div>
+                <b>COLLAPSE COMBAT</b>
+                <div id="selectorVersion31" class="prototype-version">version —</div>
+            </div>
+        </div>
+        <h1 class="selector-title" id="selectorTitle31">Elegí tu enemigo</h1>
+        <div class="selector-status" id="selectorStatus31" role="status">Cargando enemigos…</div>
+        <div class="enemy-options" id="enemyOptions31" role="group" aria-label="Enemigos"></div>
+        <button class="retry" id="fight31" disabled>Combatir</button>
+    </section>
+
+    <div class="gamebody" id="gamebody31" hidden>
+
+        <div class="battle-content">
+            <!-- Legacy top access intentionally hidden; remove hidden to restore it. -->
+            <button class="menu-trigger" id="menu31" type="button" hidden
+                    aria-label="Abrir pausa" aria-haspopup="dialog" aria-expanded="false">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/>
+                </svg>
+            </button>
+            <!-- FIXED PORTRAITS AND HEALTH BARS -->
+            <div class="portraits" id="portraits31">
+                <img class="stage-image" id="stageImage31" alt="">
+                <div class="portrait-layer">
+                    <button class="character" id="playerFace31" type="button" disabled
+                            aria-label="Abrir menú de ítems" aria-haspopup="dialog"
+                            aria-expanded="false">
+                        <img alt="Player">
+                        <span class="character-bubble" id="playerBubble31" aria-hidden="true" hidden>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M9 5V3.8a3 3 0 0 1 6 0V5M5 10H3v9h2m14-9h2v9h-2"/>
+                                <rect x="5" y="5" width="14" height="16" rx="4" fill="#d9a76a"/>
+                                <path d="M5 10h14" /><rect x="8" y="13" width="8" height="6" rx="1.4" fill="#fff5dc"/>
+                                <path d="M12 13v2.5"/>
+                            </svg>
+                        </span>
+                    </button>
+                    <button class="character" id="enemyFace31" type="button" disabled
+                            aria-label="Seleccionar zona de ataque" aria-haspopup="dialog" aria-expanded="false">
+                        <img alt="Enemigo">
+                        <span class="character-bubble" id="enemyBubble31" aria-hidden="true" hidden>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                                <circle cx="12" cy="12" r="8"/>
+                                <circle cx="12" cy="12" r="3" stroke="#a83d35"/>
+                                <path d="M12 1.5v5M12 17.5v5M1.5 12h5M17.5 12h5"/>
+                                <circle cx="12" cy="12" r="1" fill="#a83d35" stroke="none"/>
+                            </svg>
+                        </span>
+                    </button>
+                </div>
+            </div>
+            <div class="battle-header">
+                <div class="fighter-health player-health">
+                    <div class="numbers">
+                        <span class="character-name" id="playerName31">Player</span>
+                    </div>
+                    <div class="track">
+                        <div class="fill" id="hpBar31" style="background:#39ac75;width:100%"></div>
+                        <span class="health-value" id="hpText31">100 / 100</span>
+                    </div>
+                </div>
+                <div class="vs">VS</div>
+                <div class="fighter-health enemy-health">
+                    <div class="numbers">
+                        <span class="character-name" id="enemyName31">Enemigo</span>
+                    </div>
+                    <div class="track right">
+                        <div class="fill" id="enemyBar31" style="background:#e34c55;width:100%"></div>
+                        <span class="health-value" id="enemyText31">220 / 220</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- INDEPENDENT BOARDS, ALWAYS ON THEIR OWN SIDE -->
+            <div class="board-stage" id="boardStage31">
+                <div class="board-slot player-slot" id="playerSide31">
+                    <div class="board player-board" id="board31" role="group" aria-label="Tablero del jugador"></div>
+                    <svg class="group-outlines" id="playerHints31" aria-hidden="true" preserveAspectRatio="none"></svg>
+                </div>
+                <div class="board-slot enemy-slot" id="enemySide31">
+                    <div class="board enemy-board" id="enemyBoard31" role="group" aria-label="Tablero enemigo"></div>
+                    <svg class="group-outlines" id="enemyHints31" aria-hidden="true" preserveAspectRatio="none"></svg>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="battle-footer">
+            <div id="version31" class="prototype-version">version —</div>
+            <button class="settings-trigger" id="settings31" type="button"
+                    aria-label="Abrir pausa" aria-haspopup="dialog" aria-expanded="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M10 2h4l.6 2.7a8.2 8.2 0 0 1 1.7.9l2.6-.8 2 3.4-2 1.9a8 8 0 0 1 0 2l2 1.9-2 3.4-2.6-.8a8.2 8.2 0 0 1-1.7.9L14 20h-4l-.6-2.5a8.2 8.2 0 0 1-1.7-.9l-2.6.8-2-3.4 2-1.9a8 8 0 0 1 0-2l-2-1.9 2-3.4 2.6.8a8.2 8.2 0 0 1 1.7-.9L10 2z" transform="translate(0 1)"/>
+                    <circle cx="12" cy="12" r="3"/>
+                </svg>
+            </button>
+        </div>
+
+    </div>
+
+    <!-- COMBAT EFFECTS -->
+
+    <div class="flash" id="flash31"></div>
+    <div class="projectiles" id="projectiles31"></div>
+
+    <!-- WELCOME -->
+    <div class="overlay" id="welcome31" hidden>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle31">
+            <div style="font-size:12px;color:#aab0bf">COLLAPSE COMBAT</div>
+            <div class="result" id="welcomeTitle31">¡Bienvenido!</div>
+            <div id="welcomeMessage31">Eliminá grupos de tres o más bloques. Cada bloque inflige un punto de daño. Jugá por turnos contra el enemigo.</div>
+            <button class="retry" id="start31" disabled>Comenzar</button>
+            <button class="retry back" id="welcomeBack31">Volver</button>
+        </div>
+    </div>
+
+    <!-- BATTLE MENU -->
+    <div class="overlay" id="menuOverlay31" hidden>
+        <div class="modal menu-modal" role="dialog" aria-modal="true" aria-labelledby="menuTitle31">
+            <div class="menu-head">
+                <h2 id="menuTitle31">Pausa</h2>
+                <button class="menu-close" id="menuClose31" type="button" aria-label="Cerrar pausa y continuar">×</button>
+            </div>
+            <button class="menu-option" id="reset31" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 1 2.6 6.4M3 5v7h7"/></svg>
+                Restaurar
+            </button>
+            <button class="menu-option" id="chooseEnemy31" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><path d="M7 6h1M13 12h1M9 18h1" stroke-width="5"/></svg>
+                Elegir enemigo
+            </button>
+            <button class="menu-option" id="hints31" type="button" role="switch" aria-checked="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 22h4M8.5 15.5a6 6 0 1 1 7 0L15 18H9z"/></svg>
+                Ayuda <span class="menu-switch" aria-hidden="true"></span>
+            </button>
+            <button class="menu-option" id="history31" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4M3 4v8h8M12 7v5l3 2"/></svg>
+                Historial
+            </button>
+        </div>
+    </div>
+
+    <!-- TEMPORARY ITEM TEST MENU: no inventory or charges. -->
+    <div class="overlay" id="itemsOverlay31" hidden>
+        <div class="modal menu-modal items-modal" role="dialog" aria-modal="true" aria-labelledby="itemsTitle31">
+            <div class="menu-head">
+                <h2 id="itemsTitle31">Ítems</h2>
+                <button class="menu-close" id="itemsClose31" type="button" aria-label="Cerrar ítems">×</button>
+            </div>
+            <button class="menu-option" id="potionItem31" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v6l4 5a5 5 0 0 1-4 8H9a5 5 0 0 1-4-8l4-5z" fill="#e5f1f5" stroke="#91b9cc" stroke-width="1.4"/><path d="M6.5 15h11l1 2a3 3 0 0 1-3 4h-7a3 3 0 0 1-3-4z" fill="#ed6683"/><rect x="8" y="2" width="8" height="4" rx="1" fill="#c89450"/><path d="M8 15l-1 2" stroke="#fff" stroke-linecap="round" stroke-width="1.5"/></svg>
+                Poción
+            </button>
+            <button class="menu-option" id="clockItem31" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="9" fill="#f7e3ab" stroke="#be8e38" stroke-width="2"/><path d="M12 7v6l4 2" stroke="#674b2c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M9 1h6v3H9z" fill="#be8e38"/></svg>
+                Reloj <span class="item-state" id="clockState31" hidden>Activo</span>
+            </button>
+            <button class="menu-option" id="rockItem31" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 8 5-5 10-1 5 7-1 12H3z" fill="#92959b" stroke="#52565e" stroke-width="1.5" stroke-linejoin="round"/><path d="m11 3 2 6-5 4 2 9m3-13 7 4M8 13l-5-2" fill="none" stroke="#4c5058" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                Piedra
+            </button>
+            <button class="menu-option" id="swordItem31" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2l2 1-2 7L9 18l-3-3L15 4z" fill="#d7e9f4" stroke="#839aa9" stroke-width="1.4" stroke-linejoin="round"/><path d="m8 17 11-12" stroke="#fff" stroke-width="1.3"/><path d="m4 12 8 8" stroke="#e2ae4e" stroke-width="3" stroke-linecap="round"/><path d="m7 17-5 5" stroke="#a86f40" stroke-width="3.3" stroke-linecap="round"/></svg>
+                Espada <span class="item-state" id="swordState31" hidden>Activa</span>
+            </button>
+            <button class="menu-option" id="shieldItem31" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 22 6v7c0 4.5-5 8-10 10C7 21 2 17.5 2 13V6z" fill="#dfb866" stroke="#8d6931" stroke-width="1.5"/><path d="M12 5 19 8v5c0 3-3 5.5-7 7-4-1.5-7-4-7-7V8z" fill="#527da9"/><path d="M12 5v15" stroke="#a5d0f3" stroke-width="1.5"/></svg>
+                Escudo
+            </button>
+        </div>
+    </div>
+
+    <!-- Placeholder until selectable enemy body zones are implemented. -->
+    <div class="overlay" id="targetOverlay31" hidden>
+        <div class="modal menu-modal items-modal" role="dialog" aria-modal="true" aria-labelledby="targetTitle31">
+            <div class="menu-head">
+                <h2 id="targetTitle31">Zonas de ataque</h2>
+                <button class="menu-close" id="targetClose31" type="button" aria-label="Cerrar zonas de ataque">×</button>
+            </div>
+            <p>Próximamente podrás elegir dónde atacar al enemigo.</p>
+        </div>
+    </div>
+
+    <div class="overlay" id="historyOverlay31" hidden>
+        <div class="modal history-modal" role="dialog" aria-modal="true" aria-labelledby="historyTitle31">
+            <div class="menu-head">
+                <h2 id="historyTitle31">Historial</h2>
+                <button class="menu-close" id="historyClose31" type="button" aria-label="Volver al menú de pausa">×</button>
+            </div>
+            <div class="history-content" id="historyContent31" tabindex="0" aria-label="Historial de versiones"></div>
+        </div>
+    </div>
+
+    <!-- RESTORE CONFIRMATION -->
+    <div class="overlay" id="resetOverlay31" hidden>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="resetTitle31" aria-describedby="resetMessage31">
+            <div class="result" id="resetTitle31">¿Restaurar combate?</div>
+            <div id="resetMessage31">Se perderá todo el progreso de este combate.</div>
+            <button class="retry" id="resetConfirm31" type="button">Aceptar</button>
+            <button class="retry back" id="resetCancel31" type="button">Cancelar</button>
+        </div>
+    </div>
+
+    <!-- GAME OVER -->
+
+    <div class="overlay" id="overlay31" hidden>
+
+        <div class="modal"
+             role="dialog"
+             aria-modal="true" aria-labelledby="result31">
+
+            <div style="font-size:12px;color:#aab0bf">
+                FIN DEL COMBATE
+            </div>
+
+            <div class="winner" id="winner31"></div>
+            <div class="result" id="result31"></div>
+            <div id="winnerText31"></div>
+
+            <button class="retry" id="retry31">
+                ↻ Reintentar
+            </button>
+            <button class="retry back" id="resultBack31">Elegir enemigo</button>
+
+        </div>
+    </div>
+</div>
+
+<!-- ========================================
+     GAME LOGIC
+     ======================================== -->
+
+<script>
+(async () => {
+    'use strict';
+
+    /* CONFIGURATION */
+    const root = document.getElementById('cc31');
+    const $ = id => root.querySelector('#' + id + '31');
+    const catalogPath = 'assets/enemies/index.json';
+    const colorNames = ['red', 'blue', 'yellow', 'green'];
+
+    async function loadConfig(path) {
+        const response = await fetch(path, { cache: 'no-store' });
+        if (!response.ok) throw new Error(path + ': HTTP ' + response.status);
+        const data = await response.json();
+        if (!data || typeof data !== 'object' || Array.isArray(data))
+            throw new Error(path + ': se esperaba un objeto JSON.');
+        return data;
+    }
+
+    function validateDimensions(rows, columns, path) {
+        if (!Number.isSafeInteger(rows) || !Number.isSafeInteger(columns) ||
+            rows < 1 || columns < 1 || !Number.isSafeInteger(rows * columns) ||
+            rows * columns < 3) throw new Error(path + ': dimensiones inválidas (mínimo 3 celdas).');
+    }
+
+    function validateEnemy(data, path, minGroupSize) {
+        const board = data.board;
+        if (!board || typeof board !== 'object' || Array.isArray(board))
+            throw new Error(path + ': falta board.');
+        validateDimensions(board.rows, board.columns, path);
+        if (minGroupSize > board.rows * board.columns)
+            throw new Error(path + ': gameplay.min_group_size no puede superar la cantidad de celdas del tablero.');
+        if (typeof data.name !== 'string' || !data.name.trim() ||
+            typeof data.image !== 'string' || !data.image.trim())
+            throw new Error(path + ': falta name o image.');
+        if (!Number.isFinite(data.maxHealth) || data.maxHealth <= 0)
+            throw new Error(path + ': maxHealth debe ser positivo.');
+        const background = data.background;
+        if (!background || typeof background.image !== 'string' || !background.image.trim() ||
+            !Number.isFinite(background.offsetYPercentFromBottom) ||
+            background.offsetYPercentFromBottom < 0 || background.offsetYPercentFromBottom > 100)
+            throw new Error(path + ': background requiere image y offsetYPercentFromBottom entre 0 y 100.');
+        if (background.blur === undefined) background.blur = 0;
+        if (!Number.isFinite(background.blur) || background.blur < 0)
+            throw new Error(path + ': background.blur debe ser un número no negativo (píxeles CSS).');
+        for (const key of ['playerHeightPercent', 'enemyHeightPercent']) {
+            if (!Number.isFinite(background[key]) || background[key] <= 0 || background[key] > 100)
+                throw new Error(path + ': background.' + key + ' debe ser mayor que 0 y hasta 100.');
+        }
+        const weights = board.colorWeights;
+        if (!weights || !colorNames.every(c => typeof weights[c] === 'number' &&
+            Number.isFinite(weights[c]) && weights[c] >= 0) ||
+            !colorNames.some(c => weights[c] > 0))
+            throw new Error(path + ': colorWeights requiere cuatro pesos no negativos y al menos uno positivo.');
+        // Both boards share these resource options.
+        for (const key of ['shieldEnabled', 'specialEnabled']) {
+            if (typeof board[key] !== 'boolean')
+                throw new Error(path + ': board.' + key + ' debe ser booleano.');
+        }
+        return data;
+    }
+
+    let cfg, enemies;
+    try {
+        const [game, catalog] = await Promise.all([loadConfig('game.json'), loadConfig(catalogPath)]);
+        cfg = game;
+        const { player, gameplay } = cfg;
+        if (!player || typeof player.name !== 'string' || !player.name.trim() ||
+            typeof player.image !== 'string' || !player.image.trim() ||
+            !Number.isFinite(player.maxHealth) || player.maxHealth <= 0)
+            throw new Error('game.json: player requiere name, image y maxHealth positivo.');
+        const nonNegative = value => Number.isFinite(value) && value >= 0;
+        if (![player.maxShield, player.maxEnergy].every(nonNegative) ||
+            ![gameplay?.damage?.common_block, gameplay?.damage?.bomb, gameplay?.damage?.special, gameplay?.damage?.orbMultiplier,
+              gameplay?.pointsPerBlock?.blueShield, gameplay?.pointsPerBlock?.yellowEnergy,
+              gameplay?.specialItems?.potionHeal].every(nonNegative))
+            throw new Error('game.json: los valores de gameplay y recursos deben ser no negativos.');
+        if (gameplay.min_group_size === undefined) gameplay.min_group_size = 3;
+        if (!Number.isSafeInteger(gameplay.min_group_size) || gameplay.min_group_size < 1)
+            throw new Error('game.json: gameplay.min_group_size debe ser un entero positivo.');
+        const items = gameplay.specialItems;
+        if (![items.bombGroupSize, items.orbGroupSize].every(n => Number.isSafeInteger(n) && n >= 2) ||
+            items.orbGroupSize <= items.bombGroupSize || typeof items.allowMultipleBombs !== 'boolean')
+            throw new Error('game.json: specialItems requiere umbrales enteros, orbGroupSize > bombGroupSize y allowMultipleBombs booleano.');
+        const outline = cfg.visual?.characterOutline;
+        if (!outline || !nonNegative(outline.thickness) || outline.thickness > 5 ||
+            !/^#[0-9a-f]{6}$/i.test(outline.color) ||
+            !nonNegative(outline.opacity) || outline.opacity > 1)
+            throw new Error('game.json: visual.characterOutline requiere thickness (0–5), color hexadecimal y opacity (0–1).');
+        if (!Array.isArray(catalog.enemies) || !catalog.enemies.length ||
+            catalog.enemies.some(path => typeof path !== 'string' || !path.trim()))
+            throw new Error(catalogPath + ': se esperaba una lista no vacía en enemies.');
+        const catalogURL = new URL(catalogPath, document.baseURI);
+        enemies = await Promise.all(catalog.enemies.map(async path =>
+            validateEnemy(await loadConfig(new URL(path, catalogURL)), path, gameplay.min_group_size)));
+    } catch (error) {
+        console.error('No se pudo cargar la configuración:', error);
+        $('selectorTitle').textContent = 'Error de configuración';
+        $('selectorStatus').textContent = location.protocol === 'file:'
+            ? 'Abrí el juego desde un servidor HTTP (por ejemplo, GitHub Pages o python3 -m http.server).'
+            : 'Revisá game.json y el catálogo de enemigos. ' + error.message;
+        return;
+    }
+
+    document.title = 'Collapse Combat ' + cfg.version;
+    $('version').textContent = $('selectorVersion').textContent = 'version ' + cfg.version;
+    const outline = cfg.visual.characterOutline;
+    $('outlineRadius').setAttribute('radius', outline.thickness);
+    $('outlinePaint').setAttribute('flood-color', outline.color);
+    $('outlinePaint').setAttribute('flood-opacity', outline.opacity);
+    root.style.setProperty('--character-outline',
+        outline.thickness > 0 && outline.opacity > 0 ? 'url(#characterOutline31)' : 'none');
+    const { damage: damageConfig, pointsPerBlock, specialItems, min_group_size: minGroupSize } = cfg.gameplay;
+
+    $('welcomeMessage').textContent = 'Eliminá grupos de ' + minGroupSize +
+        ' o más bloques. Cada bloque inflige ' + damageConfig.common_block +
+        (damageConfig.common_block === 1 ? ' punto' : ' puntos') +
+        ' de daño. Jugá por turnos contra el enemigo.';
+
+    /* ELEMENTS */
+    const FIRE = 0, ICE = 1, LIGHTNING = 2, NATURE = 3, BOMB = 4, HEART = 5, ORB = 6, ROCK = ORB + colorNames.length;
+    const colors = ['#e34c55', '#3497d9', '#d6a72a', '#39a86b', '#52566b', '#52566b'];
+    const hintColors = ['#ff858b', '#66c6ff', '#ffe167', '#71ef9d'];
+    const labels = ['Rojo', 'Azul', 'Amarillo', 'Verde', 'Bomba', 'Corazón'];
+    const isOrb = type => type >= ORB && type < ORB + colorNames.length;
+    const orbColor = type => type - ORB;
+    const labelFor = type => type === ROCK ? 'Piedra' : isOrb(type) ? 'Orbe: ' + labels[orbColor(type)] : labels[type];
+    // Tile marks are engraved (dark upper edge and lit lower edge).
+    // Actual special items use separate, shaded illustrations instead.
+    const elementalShapes = [
+        '<circle cx="12" cy="12" r="8.7"/>',
+        '<rect x="4" y="4" width="16" height="16" rx=".8"/>',
+        '<path d="M12 3.4 21 20H3z"/>',
+        '<path d="M5 3 12 10 19 3 21 5 14 12 21 19 19 21 12 14 5 21 3 19 10 12 3 5Z"/>'
+    ];
+    const radiationShape = [
+        '<circle cx="12" cy="12" r="2"/>',
+        '<path d="M10.1 8.7 7.2 3.7a9.6 9.6 0 0 1 9.6 0l-2.9 5a3.8 3.8 0 0 0-3.8 0Z"/>',
+        '<path d="M10.1 8.7 7.2 3.7a9.6 9.6 0 0 1 9.6 0l-2.9 5a3.8 3.8 0 0 0-3.8 0Z" transform="rotate(120 12 12)"/>',
+        '<path d="M10.1 8.7 7.2 3.7a9.6 9.6 0 0 1 9.6 0l-2.9 5a3.8 3.8 0 0 0-3.8 0Z" transform="rotate(240 12 12)"/>'
+    ].join('');
+    const atomShape = [
+        '<ellipse cx="12" cy="12" rx="9.5" ry="4"/>',
+        '<ellipse cx="12" cy="12" rx="9.5" ry="4" transform="rotate(60 12 12)"/>',
+        '<ellipse cx="12" cy="12" rx="9.5" ry="4" transform="rotate(120 12 12)"/>',
+        '<circle cx="12" cy="12" r="1.15" fill="currentColor" stroke="none"/>'
+    ].join('');
+
+    // Mix with black or white while preserving the hue of the tile.
+    function shadeTile(hex, amount) {
+        const channels = hex.slice(1).match(/../g).map(c => parseInt(c, 16));
+        const target = amount < 0 ? 0 : 255;
+        return '#' + channels.map(c =>
+            Math.round(c + (target - c) * Math.abs(amount)).toString(16).padStart(2, '0')
+        ).join('');
+    }
+
+    function engravedIcon(shape, baseColor, solid = true) {
+        // Opaque chromatic layers: reflected light below the recess,
+        // a dark upper lip (50% darker) and a floor 25% darker than the tile itself.
+        const paint = solid
+            ? 'fill="currentColor" stroke="none"'
+            : 'fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"';
+        return '<svg class="element-icon engraved-icon" viewBox="0 0 24 24" aria-hidden="true">' +
+            '<g ' + paint + ' color="' + shadeTile(baseColor, .18) + '" transform="translate(0 1.30)">' + shape + '</g>' +
+            '<g ' + paint + ' color="' + shadeTile(baseColor, -.50) + '" transform="translate(0 -.48)">' + shape + '</g>' +
+            '<g ' + paint + ' color="' + shadeTile(baseColor, -.25) + '">' + shape + '</g></svg>';
+    }
+
+    const engravedElements = elementalShapes.map((shape, type) => engravedIcon(shape, colors[type]));
+    const bombPreviewIcons = colors.slice(0, BOMB).map(color => engravedIcon(radiationShape, color));
+    const orbPreviewIcons = colors.slice(0, BOMB).map(color => engravedIcon(atomShape, color, false));
+
+    function setIcon(el, type, engraved = false, tileColor = type) {
+        if (engraved) {
+            el.innerHTML = type === BOMB ? bombPreviewIcons[tileColor] : isOrb(type) ? orbPreviewIcons[tileColor] : engravedElements[type];
+        } else if (type < BOMB) {
+            el.replaceChildren();
+        } else if (type === ROCK) {
+            el.innerHTML = '<svg class="rock-icon" viewBox="0 0 24 24" aria-hidden="true">' +
+                '<path d="M1 7 7 9 10 5 11 0M7 9l4 6-2 9m2-9 7-3 5 2m-5-2 2-6" fill="none" stroke="#d2d5d9" stroke-width="1" stroke-linejoin="round" transform="translate(0 .6)"/>' +
+                '<path d="M1 7 7 9 10 5 11 0M7 9l4 6-2 9m2-9 7-3 5 2m-5-2 2-6" fill="none" stroke="#45484e" stroke-width="1.1" stroke-linejoin="round"/></svg>';
+        } else if (type === BOMB || isOrb(type)) {
+            const img = document.createElement('img');
+            img.className = 'special-item-icon';
+            img.alt = '';
+            img.draggable = false;
+            img.setAttribute('aria-hidden', 'true');
+            img.src = 'assets/items/' + (type === BOMB ? 'bomb' : 'orb-' + colorNames[orbColor(type)]) + '.svg';
+            el.replaceChildren(img);
+        } else {
+            const icon = document.createElement('span');
+            icon.className = 'item-icon';
+            icon.setAttribute('aria-hidden', 'true');
+            icon.textContent = '❤️';
+            el.replaceChildren(icon);
+        }
+    }
+
+    /* BOARD MODEL: shared rules, separate state for each side */
+    class Board {
+        constructor(rows, columns, weights, minGroupSize) {
+            this.minGroupSize = minGroupSize;
+            this.rows = rows;
+            this.columns = columns;
+            this.size = rows * columns;
+            // Normalize by the largest weight to avoid overflow for large values.
+            const max = Math.max(...weights);
+            this.weights = weights.map(w => w / max);
+            this.totalWeight = this.weights.reduce((a, b) => a + b, 0);
+            this.cells = Array.from({ length: this.size }, () => this.random());
+            this.ensurePlayable();
+        }
+
+        random() {
+            let r = Math.random() * this.totalWeight;
+            for (let i = 0; i < this.weights.length; i++) {
+                r -= this.weights[i];
+                if (r < 0) return i;
+            }
+            return this.weights.findLastIndex(w => w > 0);
+        }
+
+        group(i) {
+            const type = this.cells[i];
+            if (type === undefined || type < 0 || type >= BOMB) return [];
+            const seen = new Set([i]), queue = [i];
+            while (queue.length) {
+                const k = queue.pop(), x = k % this.columns, y = Math.floor(k / this.columns);
+                for (const [a, b] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]]) {
+                    const n = b * this.columns + a;
+                    if (a >= 0 && a < this.columns && b >= 0 && b < this.rows &&
+                        !seen.has(n) && this.cells[n] === type) {
+                        seen.add(n);
+                        queue.push(n);
+                    }
+                }
+            }
+            return [...seen];
+        }
+
+        moveAt(i) {
+            const type = this.cells[i];
+            if (type === BOMB || type === HEART || isOrb(type)) return { type, index: i, cells: [i] };
+            const cells = this.group(i);
+            return cells.length >= this.minGroupSize ? { type, index: i, cells } : null;
+        }
+
+        legalMoves() {
+            // Each group is listed once: larger groups do not receive a higher
+            // probability simply because they contain more selectable cells.
+            const seen = new Set(), moves = [];
+            for (let i = 0; i < this.size; i++) {
+                if (seen.has(i)) continue;
+                const cell = this.cells[i];
+                if (cell === BOMB || cell === HEART || isOrb(cell)) {
+                    moves.push({ type: cell, index: i, cells: [i] });
+                    continue;
+                }
+                const cells = this.group(i);
+                cells.forEach(n => seen.add(n));
+                if (cells.length >= this.minGroupSize) moves.push({ type: cell, index: i, cells });
+            }
+            return moves;
+        }
+
+        ensurePlayable() {
+            if (this.legalMoves().length) return false;
+            // Regenerate only ordinary cells when the board has no moves.
+            // Rocks survive regeneration just as they survive bombs and orbs.
+            for (let attempt = 0; attempt < 100; attempt++) {
+                this.cells = this.cells.map(type => type === ROCK ? ROCK : this.random());
+                if (this.legalMoves().length) return true;
+            }
+            // Find a connected component of non-rock cells and recolor a
+            // connected prefix if random regeneration couldn't create a move.
+            const seen = new Set();
+            for (let i = 0; i < this.size; i++) {
+                if (this.cells[i] === ROCK || seen.has(i)) continue;
+                const connected = [i];
+                seen.add(i);
+                for (let k = 0; k < connected.length; k++) {
+                    const j = connected[k], x = j % this.columns, y = Math.floor(j / this.columns);
+                    for (const [nx, ny] of [[x-1,y],[x+1,y],[x,y-1],[x,y+1]]) {
+                        const n = ny * this.columns + nx;
+                        if (nx < 0 || nx >= this.columns || ny < 0 || ny >= this.rows ||
+                            seen.has(n) || this.cells[n] === ROCK) continue;
+                        seen.add(n);
+                        connected.push(n);
+                    }
+                }
+                if (connected.length >= this.minGroupSize) {
+                    const type = this.random();
+                    connected.slice(0, this.minGroupSize).forEach(n => { this.cells[n] = type; });
+                    return true;
+                }
+            }
+            // Unlimited test items can isolate every remaining non-rock cell.
+            // A bomb guarantees a legal action even on such a board; placing
+            // the final rock is forbidden so this fallback always has space.
+            const free = this.cells.findIndex(type => type !== ROCK);
+            if (free !== -1) this.cells[free] = BOMB;
+            return free !== -1;
+        }
+
+        placeRock() {
+            const candidates = this.cells.flatMap((type, i) => type >= 0 && type !== ROCK ? [i] : []);
+            if (candidates.length <= 1) return false;
+            const index = candidates[Math.floor(Math.random() * candidates.length)];
+            this.cells[index] = ROCK;
+            this.ensurePlayable();
+            return true;
+        }
+
+        fall() {
+            const distances = Array(this.size).fill(0);
+            for (let x = 0; x < this.columns; x++) {
+                let write = this.rows - 1;
+                for (let y = this.rows - 1; y >= 0; y--) {
+                    const from = y * this.columns + x;
+                    if (this.cells[from] !== -1) {
+                        const to = write * this.columns + x;
+                        this.cells[to] = this.cells[from];
+                        distances[to] = write - y;
+                        write--;
+                    }
+                }
+                const count = write + 1;
+                for (let y = write; y >= 0; y--) {
+                    const i = y * this.columns + x;
+                    this.cells[i] = this.random();
+                    distances[i] = count;
+                }
+            }
+            return distances;
+        }
+
+        rewardFor(move) {
+            if (!move || move.type >= BOMB) return null;
+            if (move.cells.length >= specialItems.orbGroupSize) return ORB + move.type;
+            if (move.cells.length >= specialItems.bombGroupSize &&
+                (specialItems.allowMultipleBombs || !this.cells.includes(BOMB))) return BOMB;
+            return null;
+        }
+
+        orbTargets(index) {
+            const color = orbColor(this.cells[index]);
+            return this.cells.flatMap((type, i) => type === color ? [i] : []);
+        }
+
+        spawn(type, index, allowMultiple) {
+            if (this.cells[index] !== -1 || (!allowMultiple && this.cells.includes(type))) return;
+            this.cells[index] = type;
+        }
+
+        blastArea(i) {
+            const x = i % this.columns, y = Math.floor(i / this.columns), area = [];
+            for (let row = Math.max(0,y-1); row <= Math.min(this.rows-1,y+1); row++)
+                for (let col = Math.max(0,x-1); col <= Math.min(this.columns-1,x+1); col++)
+                    area.push(row * this.columns + col);
+            return area;
+        }
+
+        bombChain(i) {
+            const bombs = new Set([i]), area = new Set();
+            for (const bomb of bombs) {
+                for (const k of this.blastArea(bomb)) {
+                    if (this.cells[k] === ROCK) continue;
+                    area.add(k);
+                    if (this.cells[k] === BOMB) bombs.add(k);
+                }
+            }
+            return { bombs: [...bombs], area: [...area] };
+        }
+    }
+
+    /* MATCH STATE */
+    let enemyCfg, selectedEnemy = 0;
+    let sides;
+    let turn = 'player', active = false, busy = false, paused = false, ended = false;
+    let epoch = 0, hintsEnabled = false, battleDialog = null;
+    // One-shot test effects. Repeated activation does not stack bonuses.
+    let extraMove = false, swordArmed = false, shieldArmed = false;
+    const canUseItems = () => active && !busy && !paused && !ended && turn === 'player';
+    function clearTestItems() {
+        extraMove = swordArmed = shieldArmed = false;
+    }
+    const animations = new Set();
+    const pausedTransitions = new Set();
+    const TURN_TRANSITION_MS = 350;
+    const PLAYER_IMPACT_PAUSE_MS = 550;
+    const ENEMY_THINK_MIN_MS = 350;
+    const ENEMY_THINK_MAX_MS = 650;
+    const opposite = role => role === 'player' ? 'enemy' : 'player';
+    const bar = role => $(role === 'player' ? 'hpBar' : 'enemyBar');
+    const healthText = role => $(role === 'player' ? 'hpText' : 'enemyText');
+    const boardElement = role => $(role === 'player' ? 'board' : 'enemyBoard');
+
+    function setCharacter(role, name, image) {
+        const displayName = name.trim().toLocaleLowerCase()
+            .replace(/(^|[\s-])(\p{L})/gu, (_, prefix, letter) => prefix + letter.toLocaleUpperCase());
+        $(role + 'Name').textContent = displayName;
+        $(role + 'Name').title = displayName;
+        const portrait = $(role + 'Face').querySelector('img');
+        portrait.alt = name;
+        portrait.src = image;
+    }
+    setCharacter('player', cfg.player.name, cfg.player.image);
+
+    function render() {
+        if (!sides) return;
+        for (const role of ['player', 'enemy']) {
+            const side = sides[role], element = boardElement(role);
+            healthText(role).textContent = side.hp + ' / ' + side.maxHealth;
+            bar(role).style.width = Math.max(0, Math.min(100, side.hp / side.maxHealth * 100)) + '%';
+            const current = !ended && turn === role;
+            element.classList.toggle('is-active', current);
+            element.classList.toggle('is-inactive', !current);
+            $(role + 'Side').classList.toggle('is-active', current);
+            element.inert = role === 'player' && (!active || busy || paused || ended || turn !== 'player');
+        }
+        $('boardStage').classList.toggle('enemy-turn', turn === 'enemy');
+        refreshHints();
+        $('hints').setAttribute('aria-checked', String(hintsEnabled));
+        for (const id of ['menu', 'settings']) {
+            $(id).disabled = !active || ended;
+            $(id).setAttribute('aria-expanded', String(['menu', 'reset', 'history'].includes(battleDialog)));
+        }
+        const canInteract = canUseItems();
+        $('playerFace').disabled = $('enemyFace').disabled = !canInteract;
+        $('playerBubble').hidden = $('enemyBubble').hidden = !canInteract;
+        $('playerFace').setAttribute('aria-expanded', String(battleDialog === 'items'));
+        $('enemyFace').setAttribute('aria-expanded', String(battleDialog === 'target'));
+        $('itemsOverlay').hidden = battleDialog !== 'items';
+        $('targetOverlay').hidden = battleDialog !== 'target';
+        $('clockState').hidden = !extraMove;
+        $('swordState').hidden = !swordArmed;
+        $('rockItem').disabled = sides.enemy.board.cells.filter(type => type !== ROCK).length <= 1;
+        $('menuOverlay').hidden = battleDialog !== 'menu';
+        $('resetOverlay').hidden = battleDialog !== 'reset';
+        $('historyOverlay').hidden = battleDialog !== 'history';
+        root.classList.toggle('is-paused', paused);
+        $('gamebody').inert = paused || !$('welcome').hidden || !$('overlay').hidden;
+    }
+
+    /* TEST-ONLY GROUP OUTLINES */
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+
+    // Trace directed exterior grid edges, with group cells always on the
+    // right. Shared edges between cells of a group never enter the path.
+    // Turning right first resolves diagonal contacts; closed loops also
+    // support concave shapes and holes.
+    function groupOutline(cells, columns) {
+        const members = new Set(cells);
+        const outgoing = new Map(), edges = [];
+        const key = (x, y) => x + ',' + y;
+        function add(x, y, nx, ny, direction) {
+            const edge = { x, y, nx, ny, direction, used: false };
+            edges.push(edge);
+            const k = key(x, y);
+            if (!outgoing.has(k)) outgoing.set(k, []);
+            outgoing.get(k).push(edge);
+        }
+        for (const i of cells) {
+            const x = i % columns, y = Math.floor(i / columns);
+            if (!members.has(i - columns)) add(x, y, x + 1, y, 0);
+            if (x === columns - 1 || !members.has(i + 1)) add(x + 1, y, x + 1, y + 1, 1);
+            if (!members.has(i + columns)) add(x + 1, y + 1, x, y + 1, 2);
+            if (x === 0 || !members.has(i - 1)) add(x, y + 1, x, y, 3);
+        }
+        const normals = [[0, 1], [-1, 0], [0, -1], [1, 0]];
+        const inset = .045; // Separate adjacent outlines without drawing internal borders.
+        const paths = [];
+        for (const first of edges) {
+            if (first.used) continue;
+            const loop = [];
+            let edge = first;
+            do {
+                edge.used = true;
+                loop.push(edge);
+                const next = outgoing.get(key(edge.nx, edge.ny)) || [];
+                const preference = [1, 0, 3, 2].map(offset => (edge.direction + offset) % 4);
+                edge = preference.map(dir => next.find(e =>
+                    e.direction === dir && (!e.used || e === first))).find(Boolean);
+            } while (edge && edge !== first);
+            if (edge !== first) continue;
+            const vertices = loop.map((e, i) => {
+                const previous = loop[(i + loop.length - 1) % loop.length];
+                const a = normals[previous.direction], b = normals[e.direction];
+                const x = e.x + inset * Math.sign(a[0] + b[0]);
+                const y = e.y + inset * Math.sign(a[1] + b[1]);
+                return x.toFixed(3) + ' ' + y.toFixed(3);
+            });
+            paths.push('M' + vertices.join('L') + 'Z');
+        }
+        return paths.join(' ');
+    }
+
+    function refreshHints() {
+        if (!sides) return;
+        for (const role of ['player', 'enemy']) {
+            const overlay = $(role + 'Hints'), side = sides[role], model = side.board;
+            overlay.setAttribute('viewBox', '0 0 ' + model.columns + ' ' + model.rows);
+            overlay.replaceChildren();
+            const cells = Array.from(boardElement(role).children);
+            const show = hintsEnabled && active && !ended && !side.settling;
+            const moves = show ? model.legalMoves() : [];
+            const valid = new Set(moves.flatMap(move => move.cells));
+            cells.forEach((cell, i) => cell.classList.toggle('hint-dim',
+                show && turn === role && model.cells[i] >= 0 && !valid.has(i)));
+            if (!show) continue;
+            for (const move of moves) {
+                if (move.type >= BOMB) continue; // Items are not groups.
+                const path = document.createElementNS(SVG_NS, 'path');
+                path.setAttribute('d', groupOutline(move.cells, model.columns));
+                path.setAttribute('stroke', hintColors[move.type]);
+                path.setAttribute('fill', hintColors[move.type]);
+                overlay.appendChild(path);
+            }
+        }
+    }
+
+    /* CANCELLABLE, PAUSABLE ANIMATIONS */
+    const reduceMotion = () => typeof matchMedia === 'function' &&
+        matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function animate(element, frames, timing) {
+        if (!element.animate || reduceMotion()) return null;
+        const animation = element.animate(frames, timing);
+        animations.add(animation);
+        animation.onfinish = animation.oncancel = () => animations.delete(animation);
+        if (paused) animation.pause();
+        return animation;
+    }
+
+    function wait(ms, token) {
+        return new Promise(resolve => {
+            let left = ms, previous = performance.now();
+            function tick(now) {
+                if (token !== epoch) return resolve(false);
+                if (!paused) left -= Math.min(now - previous, 100);
+                previous = now;
+                if (left <= 0) return resolve(true);
+                requestAnimationFrame(tick);
+            }
+            requestAnimationFrame(tick);
+        });
+    }
+
+    function cancelBattleEffects() {
+        epoch++;
+        for (const animation of animations) animation.cancel();
+        animations.clear();
+        for (const transition of pausedTransitions) transition.cancel();
+        pausedTransitions.clear();
+        $('projectiles').replaceChildren();
+        $('winner').replaceChildren();
+    }
+
+    function draw(role, distances = null) {
+        const model = sides[role].board, element = boardElement(role);
+        element.style.setProperty('--board-columns', model.columns);
+        const fragment = document.createDocumentFragment();
+        // Preview each special reward independently of the optional hint overlay.
+        const previews = new Map();
+        for (const move of model.legalMoves()) {
+            const reward = model.rewardFor(move);
+            if (reward !== null) move.cells.forEach(i => previews.set(i, reward));
+        }
+        model.cells.forEach((type, i) => {
+            const cell = document.createElement(role === 'player' ? 'button' : 'div');
+            if (role === 'player') cell.type = 'button';
+            cell.className = 'cell' + (type < 0 ? ' empty' : '');
+            if (type >= 0) {
+                if (type === ROCK) cell.classList.add('rock');
+                else cell.style.background = isOrb(type) ? '#333846' : colors[type];
+                cell.style.color = isOrb(type) ? hintColors[orbColor(type)] : '#fff';
+                const preview = previews.get(i);
+                setIcon(cell, preview ?? type, type < BOMB, type);
+                cell.setAttribute('aria-label', labelFor(type) +
+                    (preview !== undefined ? ' · crea ' + labelFor(preview) : ''));
+                if (type >= BOMB && type !== ROCK) {
+                    cell.classList.add('item', type === BOMB ? 'bomb' : isOrb(type) ? 'orb' : 'heart');
+                    if (isOrb(type)) {
+                        cell.style.setProperty('--item-rim', hintColors[orbColor(type)]);
+                        cell.style.setProperty('--item-glow', colors[orbColor(type)] + '88');
+                    }
+                }
+                if (role === 'player') {
+                    if (type === ROCK) cell.disabled = true;
+                    else cell.onclick = () => tap(i);
+                }
+            } else if (role === 'player') cell.disabled = true;
+            fragment.appendChild(cell);
+        });
+        element.replaceChildren(fragment);
+        if (distances && element.firstElementChild) {
+            const gap = parseFloat(getComputedStyle(element).rowGap) || 0;
+            const height = element.firstElementChild.getBoundingClientRect().height + gap;
+            Array.from(element.children).forEach((cell, i) => {
+                if (distances[i] > 0) animate(cell,
+                    [{ transform: 'translateY(' + (-distances[i] * height) + 'px)' },
+                     { transform: 'translateY(0)' }],
+                    { duration: 180, easing: 'ease-in' });
+            });
+        }
+        refreshHints();
+    }
+
+    function markMove(role, move) {
+        for (const i of move.cells) boardElement(role).children[i]?.classList.add('selected');
+    }
+
+    async function settle(role, token) {
+        const side = sides[role], model = side.board;
+        // Keep the other board's hints visible; moving blocks temporarily
+        // hide only their own outlines until gravity has finished.
+        side.settling = true;
+        draw(role);
+        if (!await wait(120, token)) return false;
+        draw(role, model.fall());
+        if (!await wait(180, token)) return false;
+        if (model.ensurePlayable()) draw(role);
+        side.settling = false;
+        refreshHints();
+        return token === epoch;
+    }
+
+    /* VISUAL FEEDBACK */
+    function center(element) {
+        const r = element.getBoundingClientRect(), p = root.getBoundingClientRect();
+        return { x: r.left + r.width/2 - p.left + root.scrollLeft,
+                 y: r.top + r.height/2 - p.top + root.scrollTop };
+    }
+
+    function projectile(point, size, type) {
+        const node = document.createElement('span');
+        node.className = 'projectile';
+        node.setAttribute('aria-hidden','true');
+        node.style.cssText = 'left:'+(point.x-size/2)+'px;top:'+(point.y-size/2)+
+            'px;width:'+size+'px;height:'+size+'px;font-size:'+size+'px;color:'+
+            (type === HEART ? '#ff87a5' : type === BOMB ? '#ffd17a' : '#fff')+';';
+        if (type === HEART) node.textContent = '❤️';
+        else if (type === BOMB || isOrb(type)) setIcon(node, type);
+        else {
+            node.classList.add('elemental');
+            node.style.setProperty('--projectile-color', colors[type]);
+        }
+        $('projectiles').appendChild(node);
+        return node;
+    }
+
+    function combatTarget(role) {
+        return $(role + 'Face').querySelector('img');
+    }
+
+    async function fly(origins, targetRole, type, token) {
+        if (reduceMotion()) return token === epoch;
+        const target = center(combatTarget(targetRole));
+        const duration = 360;
+        const nodes = origins.map(point => {
+            const node = projectile(point, type >= BOMB ? 27 : 24, type);
+            const dx = target.x - point.x, dy = target.y - point.y;
+            animate(node, [
+                { transform:'translate(0,0) scale(1)', opacity:1 },
+                { transform:'translate('+dx*.85+'px,'+dy*.85+'px) scale(.9)', opacity:1, offset:.85 },
+                { transform:'translate('+dx+'px,'+dy+'px) scale(.4)', opacity:0 }
+            ], { duration, easing:'cubic-bezier(.3,.1,.65,1)', fill:'forwards' });
+            return node;
+        });
+        const ok = await wait(duration, token);
+        nodes.forEach(node => node.remove());
+        return ok;
+    }
+
+    async function blast(role, chain, token) {
+        const element = boardElement(role);
+        const bounds = element.getBoundingClientRect(), boardCenter = center(element);
+        const nodes = [];
+        function effect(point, diameter, className, frames) {
+            const node = document.createElement('span');
+            node.className = className;
+            const left = point.x - diameter / 2, top = point.y - diameter / 2;
+            node.style.cssText = 'left:'+left+'px;top:'+top+'px;width:'+diameter+'px;height:'+diameter+'px;';
+            const insets = [
+                boardCenter.y - bounds.height/2 - top,
+                left + diameter - (boardCenter.x + bounds.width/2),
+                top + diameter - (boardCenter.y + bounds.height/2),
+                boardCenter.x - bounds.width/2 - left
+            ].map(v => Math.max(0,v)+'px');
+            node.style.clipPath = 'inset('+insets.join(' ')+')';
+            $('projectiles').appendChild(node);
+            nodes.push(node);
+            animate(node, frames, {duration:120,easing:'ease-out',fill:'forwards'});
+        }
+        for (const i of chain.area) {
+            const cell = element.children[i];
+            effect(center(cell), cell.getBoundingClientRect().width, 'blast-cell', [
+                {opacity:1,transform:'scale(.45)'},{opacity:.85,transform:'scale(1)',offset:.35},
+                {opacity:0,transform:'scale(.75)'}
+            ]);
+        }
+        for (const i of chain.bombs) {
+            const cell = element.children[i];
+            effect(center(cell), cell.getBoundingClientRect().width*3, 'blast-wave', [
+                {opacity:1,transform:'scale(.18)'},{opacity:.9,transform:'scale(.65)',offset:.4},
+                {opacity:0,transform:'scale(1)'}
+            ]);
+        }
+        const ok = await wait(120, token);
+        nodes.forEach(node => node.remove());
+        return ok;
+    }
+
+    function impact(role, healing = false) {
+        const track = bar(role).parentElement;
+        if (healing) {
+            animate(track,[{filter:'brightness(1.8)'},{filter:'brightness(1)'}],{duration:220});
+        } else {
+            const target = combatTarget(role);
+            animate(target,[{transform:'translateX(0)'},{transform:'translateX(-6px)'},
+                {transform:'translateX(6px)'},{transform:'translateX(-4px)'},{transform:'translateX(0)'}],
+                {duration:300});
+        }
+    }
+
+    const DAMAGE_FLOAT_MS = 1500;
+    function showHealthChange(role, amount, token, healing = false) {
+        const target = combatTarget(role);
+        const direction = role === 'player' ? -1 : 1;
+        const node = document.createElement('span');
+        node.className = 'damage-float' + (healing ? ' healing' : '');
+        node.textContent = (healing ? '+' : '−') + amount;
+        node.setAttribute('role', 'status');
+        node.setAttribute('aria-label', sides[role].name + ': ' + amount +
+            (healing ? ' puntos de vida recuperados' : ' puntos de daño'));
+        $('projectiles').appendChild(node);
+
+        // Start near the outer shoulder, not above the head. Use the real
+        // displayed image width, including independent character scaling,
+        // and leave room for the outward drift even on narrow screens.
+        let frame;
+        function follow() {
+            if (token !== epoch || !node.isConnected) return;
+            const rect = target.getBoundingClientRect(), point = center(target);
+            const wantedX = point.x + direction * (rect.width / 2 + 13);
+            const margin = node.offsetWidth / 2 + 12;
+            const minX = root.scrollLeft + margin;
+            const maxX = root.scrollLeft + root.clientWidth - margin;
+            node.style.left = Math.max(minX, Math.min(maxX, wantedX)) + 'px';
+            node.style.top = Math.max(root.scrollTop + 20,
+                point.y - rect.height * .12) + 'px';
+            frame = requestAnimationFrame(follow);
+        }
+        follow();
+        const drift = (x, y) => 'translate(calc(-50% + ' + direction * x +
+            'px), calc(-50% - ' + y + 'px))';
+        animate(node, [
+            {transform:drift(0, 0) + ' scale(1.08)', opacity:1},
+            {transform:drift(1, 3) + ' scale(1)', opacity:1, offset:.2},
+            {transform:drift(3, 6), opacity:1, offset:.72},
+            {transform:drift(6, 15), opacity:0}
+        ], {duration:DAMAGE_FLOAT_MS, easing:'linear', fill:'forwards'});
+        return wait(DAMAGE_FLOAT_MS, token).then(ok => {
+            cancelAnimationFrame(frame);
+            node.remove();
+            return ok;
+        });
+    }
+
+    function finishIfNeeded() {
+        if (ended || (sides.player.hp > 0 && sides.enemy.hp > 0)) return ended;
+        ended = true;
+        active = false;
+        busy = false;
+        const winner = sides.player.hp > 0 ? 'player' : 'enemy';
+        const won = winner === 'player';
+        const img = document.createElement('img');
+        img.alt = sides[winner].name;
+        img.src = sides[winner].image;
+        $('winner').replaceChildren(img);
+        $('result').textContent = won ? '¡VICTORIA!' : '¡DERROTA!';
+        $('result').style.color = won ? '#39ac75' : '#e34c55';
+        $('winnerText').textContent = sides[winner].name + ' ganó la partida';
+        $('overlay').hidden = false;
+        render();
+        $('retry').focus({preventScroll:true});
+        return true;
+    }
+
+    /* SAME MOVE RULES FOR BOTH SIDES */
+    function elementalEffect(side, type, count, multiplier = null) {
+        const scale = amount => multiplier === null ? amount : Math.round(amount * multiplier);
+        // All ordinary colors use the configured damage per common block. Blue/yellow
+        // also build their respective resources when enabled.
+        if (type === ICE && enemyCfg.board.shieldEnabled)
+            side.shield = Math.min(cfg.player.maxShield, side.shield +
+                scale(count * pointsPerBlock.blueShield));
+        if (type === LIGHTNING && enemyCfg.board.specialEnabled)
+            side.energy = Math.min(cfg.player.maxEnergy, side.energy +
+                scale(count * pointsPerBlock.yellowEnergy));
+        return scale(count * damageConfig.common_block);
+    }
+
+    async function resolveMove(role, move, token) {
+        if (token !== epoch || ended) return false;
+        const side = sides[role], model = side.board, victim = sides[opposite(role)];
+        const type = move.type, element = boardElement(role);
+        let effect, damage = 0, healing = 0;
+        if (type === BOMB) {
+            const chain = model.bombChain(move.index);
+            // Retain the original bomb damage per bomb, not per collateral block.
+            damage = damageConfig.bomb * chain.bombs.length;
+            const origins = chain.bombs.map(i => center(element.children[i]));
+            effect = Promise.all([blast(role, chain, token), fly(origins, opposite(role), BOMB, token)])
+                .then(results => results.every(Boolean));
+            chain.area.forEach(i => { model.cells[i] = -1; });
+        } else if (type === HEART) {
+            healing = specialItems.potionHeal;
+            effect = fly([center(element.children[move.index])], role, HEART, token);
+            model.cells[move.index] = -1;
+        } else if (isOrb(type)) {
+            const color = orbColor(type);
+            const targets = model.orbTargets(move.index);
+            damage = elementalEffect(side, color, targets.length, damageConfig.orbMultiplier);
+            effect = fly(targets.map(i => center(element.children[i])), opposite(role), color, token);
+            // The orb itself is consumed but does not count toward damage.
+            targets.forEach(i => { model.cells[i] = -1; });
+            model.cells[move.index] = -1;
+        } else {
+            const reward = model.rewardFor(move);
+            damage = elementalEffect(side, type, move.cells.length);
+            effect = fly(move.cells.map(i => center(element.children[i])), opposite(role), type, token);
+            move.cells.forEach(i => { model.cells[i] = -1; });
+            if (reward !== null)
+                model.spawn(reward, move.index, reward === BOMB ? specialItems.allowMultipleBombs : true);
+        }
+
+        const falling = settle(role, token);
+        if (!await effect || token !== epoch) return false;
+        // Apply the one-shot item effects to final damage, including bombs and orbs.
+        // Healing is not an attack and therefore does not spend either effect.
+        if (type !== HEART && role === 'player' && swordArmed) {
+            damage *= 2;
+            swordArmed = false;
+        }
+        if (type !== HEART && role === 'enemy' && shieldArmed) {
+            damage *= .5;
+            shieldArmed = false;
+        }
+        let damageFeedback = null;
+        if (damage > 0) {
+            const appliedDamage = Math.min(victim.hp, damage);
+            victim.hp = Math.max(0, victim.hp - damage);
+            impact(opposite(role));
+            damageFeedback = showHealthChange(opposite(role), appliedDamage, token);
+        }
+        if (type === HEART) {
+            heal(role, healing, token);
+        }
+        render();
+        // Resolve the current action visually before presenting the outcome.
+        // Neither side can play while this action is settling.
+        if (!await falling || token !== epoch) return false;
+        // A lethal hit gets the full readable damage animation before the result modal.
+        if (victim.hp === 0 && damageFeedback && !await damageFeedback) return false;
+        if (token !== epoch || finishIfNeeded()) return false;
+        return true;
+    }
+
+    function heal(role, amount, token) {
+        const side = sides[role];
+        const appliedHealing = Math.min(side.maxHealth - side.hp, amount);
+        side.hp += appliedHealing;
+        if (appliedHealing > 0) {
+            impact(role, true);
+            showHealthChange(role, appliedHealing, token, true);
+        }
+    }
+
+    /* PLAYER / CPU TURN SEQUENCE */
+    async function tap(i) {
+        if (!active || paused || busy || ended || turn !== 'player') return;
+        const move = sides.player.board.moveAt(i);
+        if (!move) return; // Invalid clicks never consume a turn.
+        const token = epoch;
+        busy = true;
+        render();
+        if (!await resolveMove('player', move, token) || token !== epoch) return;
+        // Let the player see the impact, life change and floating number while
+        // their board is still dominant. Input remains locked.
+        if (!await wait(PLAYER_IMPACT_PAUSE_MS, token) || ended) return;
+        if (extraMove) {
+            extraMove = false;
+            busy = false;
+            render();
+            return;
+        }
+        await enemyTurn(token);
+    }
+
+    // Shared by normal attacks and turn-ending items.
+    async function enemyTurn(token) {
+        if (token !== epoch || ended || !active) return;
+        busy = true;
+        turn = 'enemy';
+        render();
+        // Let the board finish expanding before the CPU chooses/highlights a move.
+        if (!await wait(reduceMotion() ? 0 : TURN_TRANSITION_MS + 30, token) || ended) return;
+
+        // Once its board has expanded, give the CPU a short, variable
+        // thinking time before it highlights its chosen move.
+        const thinkMs = ENEMY_THINK_MIN_MS + Math.random() * (ENEMY_THINK_MAX_MS - ENEMY_THINK_MIN_MS);
+        if (!await wait(thinkMs, token) || ended) return;
+        // Choose uniformly among legal groups and activatable individual items.
+        const model = sides.enemy.board;
+        if (model.ensurePlayable()) draw('enemy');
+        const moves = model.legalMoves();
+        const enemyMove = moves[Math.floor(Math.random() * moves.length)];
+        markMove('enemy', enemyMove);
+        if (!await wait(330, token) || ended) return;
+        if (!await resolveMove('enemy', enemyMove, token) || token !== epoch) return;
+
+        turn = 'player';
+        render();
+        // Keep input locked until the player board has finished expanding.
+        if (!await wait(reduceMotion() ? 0 : TURN_TRANSITION_MS + 30, token) || ended) return;
+        busy = false;
+        render();
+    }
+
+    /* SELECTION, START, PAUSE, RESET */
+    function updateSelection(index) {
+        selectedEnemy = index;
+        [...$('enemyOptions').children].forEach((card, i) =>
+            card.setAttribute('aria-pressed', String(i === selectedEnemy)));
+        $('fight').disabled = false;
+    }
+
+    function showSelector() {
+        cancelBattleEffects();
+        active = paused = busy = ended = hintsEnabled = false;
+        clearTestItems();
+        battleDialog = null;
+        turn = 'player';
+        root.classList.remove('is-paused');
+        $('gamebody').inert = false;
+        $('welcome').hidden = $('overlay').hidden = true;
+        $('menuOverlay').hidden = $('resetOverlay').hidden = $('historyOverlay').hidden = $('itemsOverlay').hidden = $('targetOverlay').hidden = true;
+        $('gamebody').hidden = true;
+        $('selector').hidden = false;
+        $('enemyOptions').children[selectedEnemy]?.focus({preventScroll:true});
+    }
+
+    function reset(showWelcome = false) {
+        cancelBattleEffects();
+        const { rows, columns, colorWeights } = enemyCfg.board;
+        $('boardStage').style.setProperty('--board-rows', rows);
+        $('boardStage').style.setProperty('--board-columns', columns);
+        const weights = colorNames.map(c => colorWeights[c]);
+        function makeSide(data) {
+            return { name: data.name, image: data.image, hp: data.maxHealth,
+                maxHealth: data.maxHealth, shield: 0, energy: 0, settling: false,
+                board: new Board(rows, columns, weights, minGroupSize) };
+        }
+        sides = { player: makeSide(cfg.player), enemy: makeSide(enemyCfg) };
+        active = !showWelcome;
+        paused = busy = ended = hintsEnabled = false;
+        clearTestItems();
+        battleDialog = null;
+        turn = 'player';
+        $('overlay').hidden = true;
+        $('welcome').hidden = !showWelcome;
+        draw('enemy');
+        draw('player');
+        root.classList.add('no-turn-transition');
+        render();
+        // Establish initial sizes immediately, including after a mid-turn reset.
+        void root.offsetWidth;
+        root.classList.remove('no-turn-transition');
+        if (showWelcome) {
+            $('start').disabled = false;
+            $('start').focus({preventScroll:true});
+        } else {
+            $('settings').focus({preventScroll:true});
+        }
+    }
+
+    function enterBattle() {
+        if ($('selector').hidden) return;
+        enemyCfg = enemies[selectedEnemy];
+        setCharacter('enemy', enemyCfg.name, enemyCfg.image);
+        $('portraits').style.setProperty('--ground-offset', enemyCfg.background.offsetYPercentFromBottom + '%');
+        $('playerFace').style.setProperty('--character-height', enemyCfg.background.playerHeightPercent + '%');
+        $('enemyFace').style.setProperty('--character-height', enemyCfg.background.enemyHeightPercent + '%');
+        const stageImage = $('stageImage');
+        stageImage.style.filter = enemyCfg.background.blur === 0
+            ? 'none' : 'blur(' + enemyCfg.background.blur + 'px)';
+        stageImage.src = enemyCfg.background.image;
+        $('selector').hidden = true;
+        $('gamebody').hidden = false;
+        reset(true);
+    }
+
+    // The pause menu and confirmation freeze the same battle clock.
+    // Moving between dialogs never resumes the fight in between.
+    function setBattleDialog(next) {
+        if (!active || ended) return;
+        if (['items', 'target'].includes(next) && !canUseItems()) return;
+        const previousDialog = battleDialog;
+        const wasPaused = paused;
+        battleDialog = next;
+        paused = next !== null;
+        if (paused !== wasPaused) {
+            for (const animation of animations) {
+                if (paused) animation.pause();
+                else animation.play();
+            }
+            if (paused) {
+                for (const animation of root.getAnimations?.({subtree:true}) || []) {
+                    if ('transitionProperty' in animation && animation.playState === 'running') {
+                        animation.pause();
+                        pausedTransitions.add(animation);
+                    }
+                }
+            } else {
+                for (const transition of pausedTransitions) transition.play();
+                pausedTransitions.clear();
+            }
+        }
+        render();
+        const target = { menu: 'menuClose', reset: 'resetCancel', history: 'historyClose', items: 'itemsClose', target: 'targetClose' };
+        const returnFocus = canUseItems() && previousDialog === 'items' ? 'playerFace'
+            : canUseItems() && previousDialog === 'target' ? 'enemyFace' : 'settings';
+        $(target[next] || returnFocus).focus({preventScroll:true});
+    }
+
+    $('start').onclick = () => {
+        if ($('welcome').hidden || ended) return;
+        $('welcome').hidden = true;
+        active = true;
+        render();
+        $('settings').focus({preventScroll:true});
+    };
+    $('menu').onclick = $('settings').onclick = () => setBattleDialog('menu');
+    $('playerFace').onclick = () => {
+        if (canUseItems()) setBattleDialog('items');
+    };
+    $('enemyFace').onclick = () => {
+        if (canUseItems()) setBattleDialog('target');
+    };
+    $('targetClose').onclick = () => setBattleDialog(null);
+    $('targetOverlay').onclick = event => {
+        if (event.target === $('targetOverlay')) setBattleDialog(null);
+    };
+    $('itemsClose').onclick = () => setBattleDialog(null);
+    $('itemsOverlay').onclick = event => {
+        if (event.target === $('itemsOverlay')) setBattleDialog(null);
+    };
+
+    function useTestItem(item) {
+        if (battleDialog !== 'items' || !active || busy || ended || turn !== 'player') return;
+        const token = epoch;
+        let consumesTurn = false;
+        if (item === 'potion') {
+            heal('player', specialItems.potionHeal, token);
+            consumesTurn = true;
+        } else if (item === 'clock') {
+            extraMove = true;
+        } else if (item === 'rock') {
+            if (!sides.enemy.board.placeRock()) return; // No placement, no turn spent.
+            draw('enemy');
+            consumesTurn = true;
+        } else if (item === 'sword') {
+            swordArmed = true;
+        } else if (item === 'shield') {
+            shieldArmed = true;
+            consumesTurn = true;
+        }
+        if (consumesTurn) {
+            extraMove = false; // A turn-ending item forfeits any pending extra move.
+            busy = true; // No player action can slip in while the dialog closes.
+        }
+        setBattleDialog(null);
+        if (consumesTurn) return enemyTurn(token);
+    }
+    for (const item of ['potion', 'clock', 'rock', 'sword', 'shield'])
+        $(item + 'Item').onclick = () => useTestItem(item);
+    $('menuClose').onclick = () => setBattleDialog(null);
+    $('menuOverlay').onclick = event => {
+        if (event.target === $('menuOverlay')) setBattleDialog(null);
+    };
+    $('hints').onclick = () => {
+        if (battleDialog !== 'menu') return;
+        hintsEnabled = !hintsEnabled;
+        setBattleDialog(null);
+    };
+    // The history remains inside the paused battle. It is independent of
+    // game configuration so a missing history file cannot prevent gameplay.
+    let historyLoaded = false;
+    async function loadHistory() {
+        const content = $('historyContent');
+        if (historyLoaded) return;
+        content.textContent = 'Cargando historial…';
+        try {
+            const data = await loadConfig('versions.json');
+            if (!Array.isArray(data.versions) || !data.versions.every(entry =>
+                typeof entry.version === 'string' && /^\d+\.\d+\.\d+$/.test(entry.version) &&
+                Array.isArray(entry.changes) && entry.changes.every(change => typeof change === 'string')))
+                throw new Error('Formato de historial inválido.');
+            const compareVersions = (a, b) => {
+                const av = a.version.split('.').map(Number), bv = b.version.split('.').map(Number);
+                return bv[0] - av[0] || bv[1] - av[1] || bv[2] - av[2];
+            };
+            const fragment = document.createDocumentFragment();
+            for (const entry of [...data.versions].sort(compareVersions)) {
+                const section = document.createElement('section');
+                const heading = document.createElement('h3');
+                heading.textContent = entry.version;
+                const list = document.createElement('ol');
+                for (const change of entry.changes) {
+                    const li = document.createElement('li');
+                    li.textContent = change;
+                    list.appendChild(li);
+                }
+                section.append(heading, list);
+                fragment.appendChild(section);
+            }
+            content.replaceChildren(fragment);
+            if (!data.versions.length) content.textContent = 'Todavía no hay versiones registradas.';
+            historyLoaded = true;
+        } catch (error) {
+            console.error('No se pudo cargar el historial:', error);
+            content.textContent = 'No se pudo cargar el historial. Cerrá y volvé a intentarlo.';
+        }
+    }
+    $('history').onclick = () => {
+        if (battleDialog !== 'menu') return;
+        setBattleDialog('history');
+        $('historyContent').scrollTop = 0;
+        loadHistory();
+    };
+    function closeHistory() {
+        setBattleDialog('menu');
+        $('history').focus({preventScroll:true});
+    }
+    $('historyClose').onclick = closeHistory;
+    $('reset').onclick = () => setBattleDialog('reset');
+    $('resetCancel').onclick = () => setBattleDialog(null);
+    $('resetConfirm').onclick = $('retry').onclick = () => reset(false);
+    $('welcomeBack').onclick = $('chooseEnemy').onclick = $('resultBack').onclick = showSelector;
+
+    // Keep keyboard navigation inside an open battle dialog.
+    document.addEventListener('keydown', event => {
+        if (!battleDialog) return;
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            if (battleDialog === 'history') closeHistory();
+            else setBattleDialog(null);
+        } else if (event.key === 'Tab') {
+            const buttons = [...$(battleDialog + 'Overlay').querySelectorAll('button:not(:disabled), [tabindex="0"]')];
+            const first = buttons[0], last = buttons[buttons.length - 1];
+            if (event.shiftKey && document.activeElement === first) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+                event.preventDefault();
+                first.focus();
+            }
+        }
+    });
+
+    for (const [index, data] of enemies.entries()) {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'enemy-card';
+        const img = document.createElement('img');
+        img.src = data.image;
+        img.alt = '';
+        const name = document.createElement('span');
+        name.textContent = data.name;
+        card.append(img, name);
+        card.onclick = () => updateSelection(index);
+        $('enemyOptions').appendChild(card);
+    }
+    $('selectorStatus').hidden = true;
+    updateSelection(0);
+    $('fight').onclick = enterBattle;
+})();
+
+</script>
+
+</body>
+</html>
