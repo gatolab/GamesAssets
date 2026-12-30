@@ -1,0 +1,67 @@
+{
+    "versions": [
+        {
+            "version": "0.6.5",
+            "changes": [
+                "Poción: aplica la curación configurada y consume el turno completo del jugador; el enemigo juega inmediatamente después.",
+                "Piedra: agrega el obstáculo en una posición aleatoria del tablero enemigo y consume el turno completo del jugador.",
+                "Corrección de transparencia: los personajes conservan su opacidad completa incluso mientras su interacción está deshabilitada durante ataques, animaciones o turnos del rival.",
+                "El botón superior de tres puntos queda oculto (se conservan su código y funcionalidad para poder recuperarlo).",
+                "Nuevo botón de pausa con engranaje en la esquina inferior derecha, alineado con el número de versión centrado; abre el mismo menú anterior. En pantallas compactas se ajustan los espacios verticales y la altura del botón para conservar el espacio de juego.",
+                "Globito estilo historieta con mochila sobre el jugador: tanto el globo como el personaje abren el menú de ítems.",
+                "Globito equivalente con mira sobre el enemigo: tanto el globo como el personaje abren un diálogo provisional, sin afectar el combate. La selección real de zonas de ataque queda pendiente.",
+                "Ambos globitos flotan suavemente y se muestran exclusivamente durante el turno del jugador cuando puede interactuar. Se respeta la preferencia de movimiento reducido.",
+                "Se mantienen las mecánicas del reloj, la espada y el escudo. Si se usa poción, piedra o escudo, se cancela cualquier jugada extra pendiente del reloj porque esos ítems terminan el turno."
+            ]
+        },
+        {
+            "version": "0.6.4",
+            "changes": [
+                "Menú vertical de pruebas con iconos y texto (Poción, Reloj, Piedra, Espada y Escudo), accesible al pulsar el personaje del jugador únicamente durante su turno, cuando no se está resolviendo una jugada. Los ítems tienen usos ilimitados, sin inventario ni obtención por ahora.",
+                "Poción: recupera vida según gameplay.specialItems.potionHeal de game.json, respetando el máximo de vida y sin consumir una jugada.",
+                "Reloj: concede una jugada adicional consecutiva antes de ceder el turno al enemigo, sin consumir una jugada al activarse.",
+                "Piedra: reemplaza un bloque aleatorio del tablero enemigo por un bloque gris con grietas. No forma grupos ni se activa; se conserva al caer, al regenerar el tablero y ante bombas u orbes. No consume una jugada.",
+                "Espada: duplica únicamente el daño del próximo ataque del jugador, incluidos grupos, bombas y orbes, sin consumir una jugada al activarse.",
+                "Escudo: termina inmediatamente el turno del jugador y reduce en un 50 % el daño del próximo ataque enemigo; después desaparece su efecto.",
+                "Los efectos del reloj y la espada no se acumulan al activarlos repetidamente; se reinician los efectos de prueba y las piedras al restaurar o iniciar otro combate. Se conserva al menos una celda sin piedra para evitar bloquear el tablero por completo. El menú indica cuándo están activos el reloj y la espada. Si las piedras impiden formar cualquier grupo, se garantiza una bomba activable sin eliminar las piedras."
+            ]
+        },
+        {
+            "version": "0.6.3",
+            "changes": [
+                "Rebordes de los símbolos tallados duplicados; relleno oscurecido un 25 %, sombra un 50 % y reflejo inferior mantenido en un 18 % más claro.",
+                "Cantidades de vida con tipografía un punto más pequeña (11 a 10 px) en ambos personajes.",
+                "Franja oscura inferior en los rellenos verde y rojo de las barras de vida, sin afectar el fondo vacío.",
+                "Daño por bloque común configurable mediante gameplay.damage.common_block (valor inicial: 1), en reemplazo del parámetro obsoleto red. Se utiliza para grupos normales y orbes de color de ambos combatientes; el daño de bomba no cambia."
+            ]
+        },
+        {
+            "version": "0.6.2",
+            "changes": [
+                "Figuras sólidas talladas y símbolos especiales con tonos más oscuros del propio bloque.",
+                "Brillo superior sutil para dar más volumen a los bloques.",
+                "Proyectiles de colores simplificados, sin símbolos interiores."
+            ]
+        },
+        {
+            "version": "0.6.1",
+            "changes": [
+                "Símbolos de los bloques más pequeños, finos y en bajo relieve.",
+                "Nuevo indicador radiactivo y bomba ilustrada con volumen y mecha.",
+                "Nuevo indicador de átomo y orbes ilustrados del color correspondiente."
+            ]
+        },
+        {
+            "version": "0.6.0",
+            "changes": [
+                "Contorno configurable para los personajes.",
+                "Nuevos símbolos geométricos para los bloques.",
+                "Bombas generadas con grupos de cualquier color.",
+                "Orbes de energía que eliminan bloques del mismo color.",
+                "Bonificación configurable para el efecto de las orbes.",
+                "Personajes siempre visibles durante el combate.",
+                "Historial de versiones accesible desde el menú de pausa."
+            ]
+        }
+    ]
+}
