@@ -1,0 +1,112 @@
+{
+    "versions": [
+        {
+            "version": "0.6.9",
+            "changes": [
+                "Se eliminan el reloj, la espada y el escudo del menú de ítems y su lógica de prueba. Se conservan la poción y la piedra.",
+                "La poción y la piedra consumen exactamente una jugada de la tanda actual. Si quedan jugadas, el jugador continúa; solamente al agotarlas comienza el turno enemigo.",
+                "El indicador de turnos muestra siempre un único dado, con el tamaño reducido que se utilizaba anteriormente al mostrar dos dados. Se conserva su ubicación y la animación de tirada.",
+                "Se reemplaza common_block_damage por common_block (1), common_block_increment (0.1) y max_group_size (15) en gameplay.damage. El daño por bloque aumenta desde min_group_size y deja de crecer a partir del tamaño máximo configurado, sin limitar la cantidad de bloques eliminados.",
+                "Grupos normales, bombas y orbes comparten el cálculo de daño progresivo en ambos combatientes. La bomba cuenta todas las celdas que elimina, incluida ella misma; las explosiones encadenadas cuentan cada celda una sola vez y respetan las piedras. El orbe cuenta los bloques normales de su color que elimina, más el propio orbe. Se mantienen las animaciones y las reglas de generación.",
+                "Se eliminan bomb, special y orbMultiplier de gameplay.damage, y el objeto gameplay.pointsPerBlock junto con la acumulación de recursos internos asociada.",
+                "Se elimina allowMultipleBombs de gameplay.specialItems: siempre se pueden crear varias bombas, conservando los umbrales y la prioridad de los orbes.",
+                "Se separan visual.inactiveCharacterOutline (negro) y visual.activeCharacterOutline (blanco). Ambos admiten thickness, color y opacity. El contorno activo pulsa suavemente y pasa al otro personaje al cambiar de turno; respeta la pausa y el movimiento reducido."
+            ]
+        },
+        {
+            "version": "0.6.8",
+            "changes": [
+                "Indicador de turnos simplificado: solo «Turnos» y un dado que muestra las jugadas restantes. Sin recuadro, números escritos ni círculos de progreso. Se ubica debajo del tablero inactivo, alineado con el borde inferior del tablero grande, y cambia de lado al alternar el turno. Si el reloj concede una séptima jugada, se muestran dos dados (6 + 1).",
+                "El resultado final de la tirada del dado permanece visible durante 1.000 ms (antes 600 ms); se conserva la animación de 560 ms.",
+                "Pausa adicional de 500 ms después de cada jugada del enemigo, conservando las demoras previas de 350–650 ms y el resalte de 330 ms.",
+                "Las dos barras de vida muestran la vida actual y máxima redondeadas a enteros. Los valores internos y los indicadores flotantes de daño conservan sus decimales.",
+                "Nuevo array gameplay.damage.common_block_damage en game.json, en reemplazo de common_block y common_block_increment. Permite configurar el daño por bloque por tamaño de grupo, con enteros o decimales. Valores iniciales: grupos de 2 y 3, 1 punto por bloque; grupo de 4, 2 puntos por bloque. Para tamaños intermedios se utiliza el escalón inferior y para grupos superiores al último tamaño, se conserva el último daño por bloque. Las bombas mantienen su daño fijo y las orbes utilizan el primer escalón como daño base con su multiplicador existente.",
+                "Las cantidades de vida de ambos combatientes se desplazan 1 px hacia arriba, para separarlas de la franja de sombra inferior de las barras.",
+                "Se desplaza 1 px hacia abajo la fila inferior completa (versión y engranaje de opciones), manteniendo su alineación."
+            ]
+        },
+        {
+            "version": "0.6.7",
+            "changes": [
+                "Al comenzar cada tanda, tanto el jugador como el enemigo tiran automáticamente un dado de seis caras con resultado uniforme al azar (1 a 6). El resultado determina la cantidad de jugadas consecutivas disponibles.",
+                "Nuevo diálogo modal de tirada: indica quién juega, anima las caras del dado, muestra el resultado y la cantidad de jugadas disponibles, y se cierra automáticamente. Los tableros y controles permanecen bloqueados hasta terminar la tirada.",
+                "Cada jugada válida consume una acción de la tanda; los clics inválidos no consumen acciones. El tablero activo conserva su tamaño y posición hasta agotar las jugadas; entonces se alterna al otro combatiente, que realiza su propia tirada.",
+                "Indicador compacto con el turno actual y el total (por ejemplo, Turno 2 de 4) y círculos llenos y vacíos para las jugadas disponibles y gastadas. Se ubica debajo del tablero reducido e inactivo: a la derecha cuando juega el jugador y a la izquierda cuando juega la CPU. No modifica tamaños ni flechas.",
+                "El daño de los grupos normales crece progresivamente en ambos combatientes: cantidad de bloques × (common_block + common_block_increment × bloques por encima de min_group_size). Ambos parámetros se configuran en gameplay.damage de game.json (valores iniciales 1 y 1). Para el mínimo actual de 2 bloques, los grupos de 2, 3 y 10 hacen 2, 6 y 90 puntos de daño, respectivamente.",
+                "Las bombas conservan su daño fijo por detonación, y la orbe su cálculo lineal por bloque con orbMultiplier. Se conservan los umbrales y las recompensas de grupos y los recursos internos.",
+                "Adaptación de los ítems al nuevo sistema: el reloj amplía la tanda en una jugada y actualiza el indicador; la poción, la piedra y el escudo terminan la tanda, cancelando las jugadas restantes. Se mantiene el efecto de la espada. Reiniciar o cambiar de enemigo descarta las acciones pendientes.",
+                "Se actualiza el mensaje de bienvenida y la documentación; se conserva la preferencia de movimiento reducido y el funcionamiento del menú de pausa durante el combate."
+            ]
+        },
+        {
+            "version": "0.6.6",
+            "changes": [
+                "Nombres de ambos personajes en negrita, conservando la misma tipografía y el mismo tamaño.",
+                "Barras de vida del jugador y del enemigo 2 px más altas (de 16 a 18 px), sin modificar el tamaño de las cantidades de vida."
+            ]
+        },
+        {
+            "version": "0.6.5",
+            "changes": [
+                "Poción: aplica la curación configurada y consume el turno completo del jugador; el enemigo juega inmediatamente después.",
+                "Piedra: agrega el obstáculo en una posición aleatoria del tablero enemigo y consume el turno completo del jugador.",
+                "Corrección de transparencia: los personajes conservan su opacidad completa incluso mientras su interacción está deshabilitada durante ataques, animaciones o turnos del rival.",
+                "El botón superior de tres puntos queda oculto (se conservan su código y funcionalidad para poder recuperarlo).",
+                "Nuevo botón de pausa con engranaje en la esquina inferior derecha, alineado con el número de versión centrado; abre el mismo menú anterior. En pantallas compactas se ajustan los espacios verticales y la altura del botón para conservar el espacio de juego.",
+                "Globito estilo historieta con mochila sobre el jugador: tanto el globo como el personaje abren el menú de ítems.",
+                "Globito equivalente con mira sobre el enemigo: tanto el globo como el personaje abren un diálogo provisional, sin afectar el combate. La selección real de zonas de ataque queda pendiente.",
+                "Ambos globitos flotan suavemente y se muestran exclusivamente durante el turno del jugador cuando puede interactuar. Se respeta la preferencia de movimiento reducido.",
+                "Se mantienen las mecánicas del reloj, la espada y el escudo. Si se usa poción, piedra o escudo, se cancela cualquier jugada extra pendiente del reloj porque esos ítems terminan el turno."
+            ]
+        },
+        {
+            "version": "0.6.4",
+            "changes": [
+                "Menú vertical de pruebas con iconos y texto (Poción, Reloj, Piedra, Espada y Escudo), accesible al pulsar el personaje del jugador únicamente durante su turno, cuando no se está resolviendo una jugada. Los ítems tienen usos ilimitados, sin inventario ni obtención por ahora.",
+                "Poción: recupera vida según gameplay.specialItems.potionHeal de game.json, respetando el máximo de vida y sin consumir una jugada.",
+                "Reloj: concede una jugada adicional consecutiva antes de ceder el turno al enemigo, sin consumir una jugada al activarse.",
+                "Piedra: reemplaza un bloque aleatorio del tablero enemigo por un bloque gris con grietas. No forma grupos ni se activa; se conserva al caer, al regenerar el tablero y ante bombas u orbes. No consume una jugada.",
+                "Espada: duplica únicamente el daño del próximo ataque del jugador, incluidos grupos, bombas y orbes, sin consumir una jugada al activarse.",
+                "Escudo: termina inmediatamente el turno del jugador y reduce en un 50 % el daño del próximo ataque enemigo; después desaparece su efecto.",
+                "Los efectos del reloj y la espada no se acumulan al activarlos repetidamente; se reinician los efectos de prueba y las piedras al restaurar o iniciar otro combate. Se conserva al menos una celda sin piedra para evitar bloquear el tablero por completo. El menú indica cuándo están activos el reloj y la espada. Si las piedras impiden formar cualquier grupo, se garantiza una bomba activable sin eliminar las piedras."
+            ]
+        },
+        {
+            "version": "0.6.3",
+            "changes": [
+                "Rebordes de los símbolos tallados duplicados; relleno oscurecido un 25 %, sombra un 50 % y reflejo inferior mantenido en un 18 % más claro.",
+                "Cantidades de vida con tipografía un punto más pequeña (11 a 10 px) en ambos personajes.",
+                "Franja oscura inferior en los rellenos verde y rojo de las barras de vida, sin afectar el fondo vacío.",
+                "Daño por bloque común configurable mediante gameplay.damage.common_block (valor inicial: 1), en reemplazo del parámetro obsoleto red. Se utiliza para grupos normales y orbes de color de ambos combatientes; el daño de bomba no cambia."
+            ]
+        },
+        {
+            "version": "0.6.2",
+            "changes": [
+                "Figuras sólidas talladas y símbolos especiales con tonos más oscuros del propio bloque.",
+                "Brillo superior sutil para dar más volumen a los bloques.",
+                "Proyectiles de colores simplificados, sin símbolos interiores."
+            ]
+        },
+        {
+            "version": "0.6.1",
+            "changes": [
+                "Símbolos de los bloques más pequeños, finos y en bajo relieve.",
+                "Nuevo indicador radiactivo y bomba ilustrada con volumen y mecha.",
+                "Nuevo indicador de átomo y orbes ilustrados del color correspondiente."
+            ]
+        },
+        {
+            "version": "0.6.0",
+            "changes": [
+                "Contorno configurable para los personajes.",
+                "Nuevos símbolos geométricos para los bloques.",
+                "Bombas generadas con grupos de cualquier color.",
+                "Orbes de energía que eliminan bloques del mismo color.",
+                "Bonificación configurable para el efecto de las orbes.",
+                "Personajes siempre visibles durante el combate.",
+                "Historial de versiones accesible desde el menú de pausa."
+            ]
+        }
+    ]
+}
